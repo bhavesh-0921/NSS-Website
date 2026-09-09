@@ -20,6 +20,8 @@ export default function Flipbook() {
   const [page, setPage] = useState(0); // current page index from the lib
   const [zoom, setZoom] = useState(false);
   const [muted, setMuted] = useState(false);
+  // phones get a single-page portrait book; tablets/desktops get the two-page spread
+  const [portrait] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const mutedRef = useRef(false);
   mutedRef.current = muted;
 
@@ -34,17 +36,17 @@ export default function Flipbook() {
     }
     el.dataset.pfMounted = '1';
     const pf = new PageFlip(el, {
-      width: 440, // single page
-      height: 594,
+      width: portrait ? 330 : 440, // single page — scaled to fit the wrapper
+      height: portrait ? 446 : 594,
       size: 'stretch',
-      minWidth: 280,
-      maxWidth: 1600,
-      minHeight: 300,
-      maxHeight: 1100,
+      minWidth: portrait ? 200 : 280,
+      maxWidth: portrait ? 440 : 1600,
+      minHeight: portrait ? 260 : 300,
+      maxHeight: portrait ? 446 : 1100,
       showCover: true,
       maxShadowOpacity: 0.5,
       flippingTime: 950,
-      usePortrait: false,
+      usePortrait: portrait, // single-page mode on phones so the spread never overflows
       mobileScrollSupport: true,
       swipeDistance: 18,
     });
@@ -67,7 +69,7 @@ export default function Flipbook() {
     return () => {
       flipper.current = el.__pf ?? null;
     };
-  }, []);
+  }, [portrait]);
 
   const totalPages = B.pages.length;
   const label = `${Math.min(page + 1, totalPages)} / ${totalPages}`;
@@ -100,19 +102,25 @@ export default function Flipbook() {
         </div>
 
         {/* book */}
-        <div ref={wrapRef} className="lg:col-span-8">
-          <div className="rounded-xl border border-lavender/60 bg-white p-4 shadow-pop sm:p-8">
+        <div ref={wrapRef} className="min-w-0 lg:col-span-8">
+          <div className="overflow-hidden rounded-xl border border-lavender/60 bg-white p-4 shadow-pop sm:p-8">
             <div
+              className="origin-top"
               style={{
                 transform: zoom ? 'scale(1.25)' : 'scale(1)',
                 transition: 'transform 0.4s ease',
               }}
             >
               {/* StPageFlip renders its canvas here — the wrapper must have
-                  real dimensions in stretch mode, hence the aspect ratio */}
+                  real dimensions in stretch mode, hence the aspect ratio
+                  (single-page ratio on phones, spread ratio on desktop) */}
               <div
                 ref={elRef}
-                style={{ width: 'min(100%, 880px)', aspectRatio: '880 / 594', margin: '0 auto' }}
+                style={{
+                  width: 'min(100%, 880px)',
+                  aspectRatio: portrait ? '440 / 594' : '880 / 594',
+                  margin: '0 auto',
+                }}
               />
             </div>
 

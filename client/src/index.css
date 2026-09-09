@@ -8,6 +8,8 @@
   }
   body {
     @apply bg-paper font-sans text-mauve antialiased;
+    /* nothing should ever push the page wider than the phone screen */
+    overflow-x: clip;
   }
   h1, h2, h3, h4 {
     @apply text-indigo;
