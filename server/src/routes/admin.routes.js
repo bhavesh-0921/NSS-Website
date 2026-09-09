@@ -1,0 +1,634 @@
+const router = require('express').Router();
+const { z } = require('zod');
+const User = require('../models/User');
+const Event = require('../models/Event');
+const Registration = require('../models/Registration');
+const Campaign = require('../models/Campaign');
+const Contribution = require('../models/Contribution');
+const ImpactRecord = require('../models/ImpactRecord');
+const Recognition = require('../models/Recognition');
+const AuditLog = require('../models/AuditLog');
+const ApiError = require('../utils/ApiError');
+const asyncHandler = require('../utils/asyncHandler');
+const validate = require('../middleware/validate');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const { logAudit } = require('../services/audit.service');
+const { awardImpact, invalidateRuleCache } = require('../services/impact.service');
+const { awardReferralsForSource } = require('../services/referral.service');
+const { getPlatformStats, setStatOverrides, STAT_KEYS } = require('../services/stats.service');
+const { toCSV } = require('../utils/csv');
+const mongoose = require('mongoose');
+
+// Every admin/coordinator route below requires a signed-in staff role.
+// The role is read from the DB in requireAuth — never from the client.
+router.use(requireAuth, requireRole('admin', 'coordinator'));
+
+const escapeRegex = (s = '') => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const slugify = (s = '') =>
+  s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
+const optionalDate = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? null : new Date(v)),
+  z.date().nullable()
+);
+const optionalNumber = z.preprocess(
+  (v) => (v === '' || v === null || v === undefined ? null : Number(v)),
+  z.number().min(0).nullable()
+);
+
+async function uniqueSlug(base, model) {
+  let slug = slugify(base) || 'item';
+  let n = 2;
+  while (await model.findOne({ slug })) {
+    slug = `${slugify(base)}-${n++}`;
+  }
+  return slug;
+}
+
+/* ---------------------------------- overview --------------------------------- */
+
+router.get('/overview', asyncHandler(async (_req, res) => {
+  const now = new Date();
+  const endedEvents = await Event.find({ endDate: { $lt: now } }).select('_id');
+  const endedIds = endedEvents.map((e) => e._id);
+  const [
+    users, students, events, upcomingEvents, registrations, pendingAttendance,
+    contributions, pendingVerification, verifiedContributions, activeCampaigns,
+  ] = await Promise.all([
+    User.countDocuments(),
+    User.countDocuments({ role: 'student' }),
+    Event.countDocuments({ isCancelled: false }),
+    Event.countDocuments({ isCancelled: false, endDate: { $gte: now } }),
+    Registration.countDocuments({ status: 'registered' }),
+    endedIds.length
+      ? Registration.countDocuments({ status: 'registered', attendanceStatus: 'pending', event: { $in: endedIds } })
+      : 0,
+    Contribution.countDocuments(),
+    Contribution.countDocuments({ verificationStatus: 'pending' }),
+    Contribution.countDocuments({ verificationStatus: 'verified' }),
+    Campaign.countDocuments({ isCancelled: false, startDate: { $lte: now }, endDate: { $gte: now } }),
+  ]);
+
+  const recentAudit = await AuditLog.find().sort({ createdAt: -1 }).limit(8).populate('actor', 'name role');
+  const upcomingList = await Event.find({ isCancelled: false, endDate: { $gte: now } }).sort({ startDate: 1 }).limit(5);
+
+  res.json({
+    counts: {
+      users, students, events, upcomingEvents, registrations, pendingAttendance,
+      contributions, pendingVerification, verifiedContributions, activeCampaigns,
+    },
+    recentAudit,
+    upcomingEvents: upcomingList,
+  });
+}));
+
+/* ----------------------------------- events ---------------------------------- */
+
+const eventBodySchema = z.object({
+  title: z.string().trim().min(3, 'Title is too short'),
+  description: z.string().trim().min(3, 'Description is too short'),
+  longDescription: z.string().optional().default(''),
+  whyItMatters: z.string().optional().default(''),
+  whatStudentsDo: z.string().optional().default(''),
+  whoCanParticipate: z.string().optional().default('All MMMUT students'),
+  category: z.string().trim().min(2, 'Category is required'),
+  startDate: z.coerce.date(),
+  endDate: z.coerce.date(),
+  location: z.string().trim().optional().default('MMMUT Campus, Gorakhpur'),
+  capacity: z.coerce.number().int().min(0).optional().default(0),
+  image: z.string().optional().default(''),
+  registrationOpen: z.coerce.boolean().optional().default(true),
+  registrationDeadline: optionalDate.optional().default(null),
+  isCancelled: z.coerce.boolean().optional().default(false),
+  tags: z.array(z.string()).optional().default([]),
+});
+
+router.get('/events', asyncHandler(async (_req, res) => {
+  const docs = await Event.find().sort({ startDate: -1 });
+  const counts = await Registration.aggregate([
+    { $match: { status: 'registered' } },
+    { $group: { _id: '$event', count: { $sum: 1 } } },
+  ]);
+  const countMap = Object.fromEntries(counts.map((c) => [String(c._id), c.count]));
+  res.json({ items: docs.map((e) => ({ ...e.toJSON(), registeredCount: countMap[String(e._id)] || 0 })) });
+}));
+
+router.post('/events', validate(eventBodySchema), asyncHandler(async (req, res) => {
+  if (req.body.endDate < req.body.startDate) throw ApiError.badRequest('End date must be after the start date');
+  const event = await Event.create({ ...req.body, slug: await uniqueSlug(req.body.title, Event) });
+  await logAudit({ actor: req.user._id, action: 'event.create', entityType: 'event', entityId: event._id, newState: { title: event.title } });
+  res.status(201).json({ event });
+}));
+
+router.patch('/events/:id', validate(eventBodySchema.partial()), asyncHandler(async (req, res) => {
+  const event = await Event.findById(req.params.id);
+  if (!event) throw ApiError.notFound('Event not found');
+  const previousState = { title: event.title, registrationOpen: event.registrationOpen, isCancelled: event.isCancelled };
+  Object.assign(event, req.body);
+  await event.save();
+  await logAudit({ actor: req.user._id, action: 'event.update', entityType: 'event', entityId: event._id, previousState, newState: { title: event.title, registrationOpen: event.registrationOpen, isCancelled: event.isCancelled } });
+  res.json({ event });
+}));
+
+router.delete('/events/:id', asyncHandler(async (req, res) => {
+  const event = await Event.findById(req.params.id);
+  if (!event) throw ApiError.notFound('Event not found');
+  const regs = await Registration.countDocuments({ event: event._id });
+  if (regs > 0) {
+    event.isCancelled = true;
+    await event.save();
+    await logAudit({ actor: req.user._id, action: 'event.cancel', entityType: 'event', entityId: event._id, newState: { isCancelled: true } });
+    return res.json({ softCancelled: true, event });
+  }
+  await event.deleteOne();
+  await logAudit({ actor: req.user._id, action: 'event.delete', entityType: 'event', entityId: event._id, previousState: { title: event.title } });
+  res.json({ deleted: true });
+}));
+
+/* -------------------------------- registrations ------------------------------- */
+
+router.get('/events/:id/registrations', asyncHandler(async (req, res) => {
+  const event = await Event.findById(req.params.id);
+  if (!event) throw ApiError.notFound('Event not found');
+  const items = await Registration.find({ event: event._id })
+    .populate('student', 'name email studentId branch year profilePhoto')
+    .sort({ createdAt: 1 });
+  res.json({ event, items });
+}));
+
+// Verify a single registration → awards impact points + influence referrals
+router.patch('/registrations/:id', validate(z.object({
+  attendanceStatus: z.enum(['present', 'absent', 'pending']).optional(),
+  verify: z.boolean().optional(),
+})), asyncHandler(async (req, res) => {
+  const reg = await Registration.findById(req.params.id).populate('event');
+  if (!reg) throw ApiError.notFound('Registration not found');
+  const previousState = { attendanceStatus: reg.attendanceStatus, verifiedAt: reg.verifiedAt };
+
+  if (req.body.attendanceStatus) reg.attendanceStatus = req.body.attendanceStatus;
+
+  const awarded = [];
+  if (req.body.verify) {
+    if (reg.status !== 'registered') throw ApiError.badRequest('This registration was cancelled');
+    if (!reg.verifiedAt) {
+      reg.attendanceStatus = 'present';
+      reg.verifiedAt = new Date();
+      reg.verifiedBy = req.user._id;
+
+      const part = await awardImpact({
+        studentId: reg.student,
+        actionType: 'event_participation',
+        sourceType: 'registration',
+        sourceId: reg._id,
+        title: `Participated: ${reg.event.title}`,
+        verifiedBy: `admin:${req.user._id}`,
+        metadata: { eventTitle: reg.event.title, category: reg.event.category },
+      });
+      if (part.created) awarded.push({ actionType: 'event_participation', points: part.points });
+
+      if (reg.event.category === 'Blood Donation') {
+        const bd = await awardImpact({
+          studentId: reg.student,
+          actionType: 'blood_donation',
+          sourceType: 'registration',
+          sourceId: reg._id,
+          title: `Blood donation: ${reg.event.title}`,
+          verifiedBy: `admin:${req.user._id}`,
+          metadata: { eventTitle: reg.event.title },
+        });
+        if (bd.created) awarded.push({ actionType: 'blood_donation', points: bd.points });
+      }
+
+      await awardReferralsForSource({ sourceType: 'event', sourceId: reg._id });
+    }
+  }
+
+  await reg.save();
+  await logAudit({
+    actor: req.user._id,
+    action: req.body.verify ? 'registration.verify' : 'registration.update',
+    entityType: 'registration',
+    entityId: reg._id,
+    previousState,
+    newState: { attendanceStatus: reg.attendanceStatus, verifiedAt: reg.verifiedAt, awarded },
+  });
+  res.json({ registration: reg, awarded });
+}));
+
+// Bulk verify attendance by MMMUT email list
+router.post('/events/:id/verify-attendance', validate(z.object({
+  presentEmails: z.array(z.string().email()).min(1, 'Provide at least one email'),
+})), asyncHandler(async (req, res) => {
+  const event = await Event.findById(req.params.id);
+  if (!event) throw ApiError.notFound('Event not found');
+
+  const result = { verified: 0, alreadyVerified: 0, notRegistered: [] };
+  for (const email of req.body.presentEmails) {
+    const user = await User.findOne({ email: String(email).toLowerCase().trim() });
+    if (!user) { result.notRegistered.push(email); continue; }
+    const reg = await Registration.findOne({ event: event._id, student: user._id, status: 'registered' });
+    if (!reg) { result.notRegistered.push(email); continue; }
+    if (reg.verifiedAt) { result.alreadyVerified += 1; continue; }
+
+    reg.attendanceStatus = 'present';
+    reg.verifiedAt = new Date();
+    reg.verifiedBy = req.user._id;
+    await reg.save();
+
+    await awardImpact({
+      studentId: user._id,
+      actionType: 'event_participation',
+      sourceType: 'registration',
+      sourceId: reg._id,
+      title: `Participated: ${event.title}`,
+      verifiedBy: `admin:${req.user._id}`,
+      metadata: { eventTitle: event.title, category: event.category },
+    });
+    if (event.category === 'Blood Donation') {
+      await awardImpact({
+        studentId: user._id,
+        actionType: 'blood_donation',
+        sourceType: 'registration',
+        sourceId: reg._id,
+        title: `Blood donation: ${event.title}`,
+        verifiedBy: `admin:${req.user._id}`,
+        metadata: { eventTitle: event.title },
+      });
+    }
+    await awardReferralsForSource({ sourceType: 'event', sourceId: reg._id });
+    result.verified += 1;
+  }
+
+  await logAudit({ actor: req.user._id, action: 'registration.bulk-verify', entityType: 'event', entityId: event._id, newState: result });
+  res.json(result);
+}));
+
+/* --------------------------------- campaigns ---------------------------------- */
+
+router.get('/campaigns', asyncHandler(async (_req, res) => {
+  const items = await Campaign.find().sort({ startDate: -1 });
+  res.json({ items });
+}));
+
+router.get('/campaigns/:slug/overview', asyncHandler(async (req, res) => {
+  const campaign = await Campaign.findOne({ slug: req.params.slug });
+  if (!campaign) throw ApiError.notFound('Campaign not found');
+
+  const [agg] = await Contribution.aggregate([
+    { $match: { campaign: campaign._id } },
+    {
+      $group: {
+        _id: null,
+        contributors: { $addToSet: '$student' },
+        physicalCount: { $sum: { $cond: [{ $eq: ['$type', 'physical'] }, 1, 0] } },
+        items: { $sum: { $cond: [{ $eq: ['$type', 'physical'] }, '$quantity', 0] } },
+        monetaryCount: { $sum: { $cond: [{ $eq: ['$type', 'monetary'] }, 1, 0] } },
+        volunteerCount: { $sum: { $cond: [{ $eq: ['$type', 'volunteer'] }, 1, 0] } },
+        verified: { $sum: { $cond: [{ $eq: ['$verificationStatus', 'verified'] }, 1, 0] } },
+        pendingVerification: { $sum: { $cond: [{ $eq: ['$verificationStatus', 'pending'] }, 1, 0] } },
+        rejected: { $sum: { $cond: [{ $eq: ['$verificationStatus', 'rejected'] }, 1, 0] } },
+        funds: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'paid'] }, '$amount', 0] } },
+        pendingPayments: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'pending'] }, 1, 0] } },
+      },
+    },
+  ]);
+
+  const [collectionQueue, scheduled, received, volunteerQueue] = await Promise.all([
+    Contribution.find({ campaign: campaign._id, type: 'physical', deliveryMode: 'pickup', collectionStatus: 'not_scheduled', verificationStatus: 'pending' })
+      .populate('student', 'name email studentId branch year profilePhoto').sort({ createdAt: 1 }),
+    Contribution.find({ campaign: campaign._id, collectionStatus: 'scheduled' })
+      .populate('student', 'name email studentId branch').sort({ createdAt: 1 }),
+    Contribution.find({ campaign: campaign._id, collectionStatus: 'received', verificationStatus: 'pending' })
+      .populate('student', 'name email studentId branch').sort({ createdAt: 1 }),
+    Contribution.find({ campaign: campaign._id, type: 'volunteer', verificationStatus: 'pending' })
+      .populate('student', 'name email studentId branch year profilePhoto').sort({ createdAt: 1 }),
+  ]);
+
+  res.json({
+    campaign,
+    stats: {
+      contributors: agg?.contributors?.length || 0,
+      physicalContributions: agg?.physicalCount || 0,
+      itemsCollected: agg?.items || 0,
+      monetaryContributions: agg?.monetaryCount || 0,
+      volunteerCount: agg?.volunteerCount || 0,
+      verified: agg?.verified || 0,
+      pendingVerification: agg?.pendingVerification || 0,
+      rejected: agg?.rejected || 0,
+      fundsRaised: agg?.funds || 0,
+      pendingPayments: agg?.pendingPayments || 0,
+    },
+    collectionQueue,
+    scheduled,
+    received,
+    volunteerQueue,
+  });
+}));
+
+const campaignSchema = z.object({
+  name: z.string().trim().min(3),
+  tagline: z.string().optional().default(''),
+  description: z.string().optional().default(''),
+  cause: z.string().optional().default(''),
+  image: z.string().optional().default(''),
+  startDate: z.coerce.date(),
+  endDate: z.coerce.date(),
+  type: z.enum(['donation', 'event-series', 'other']).optional().default('donation'),
+  configuration: z.record(z.any()).optional().default({}),
+});
+
+router.post('/campaigns', validate(campaignSchema), asyncHandler(async (req, res) => {
+  if (req.body.endDate < req.body.startDate) throw ApiError.badRequest('End date must be after the start date');
+  const campaign = await Campaign.create({
+    ...req.body,
+    slug: await uniqueSlug(req.body.slug || req.body.name, Campaign),
+    configuration: { ...req.body.configuration },
+  });
+  await logAudit({ actor: req.user._id, action: 'campaign.create', entityType: 'campaign', entityId: campaign._id, newState: { name: campaign.name } });
+  res.status(201).json({ campaign });
+}));
+
+/* -------------------------------- contributions ------------------------------- */
+
+router.get('/contributions', asyncHandler(async (req, res) => {
+  const { campaign: campaignSlug, type, verification, collection, q } = req.query;
+  const filter = {};
+  if (campaignSlug && campaignSlug !== 'all') {
+    const campaign = await Campaign.findOne({ slug: campaignSlug });
+    if (!campaign) throw ApiError.notFound('Campaign not found');
+    filter.campaign = campaign._id;
+  }
+  if (type && type !== 'all') filter.type = type;
+  if (verification && verification !== 'all') filter.verificationStatus = verification;
+  if (collection && collection !== 'all') filter.collectionStatus = collection;
+  if (q) {
+    const users = await User.find({
+      $or: [
+        { name: new RegExp(escapeRegex(String(q)), 'i') },
+        { email: new RegExp(escapeRegex(String(q)), 'i') },
+        { studentId: new RegExp(escapeRegex(String(q)), 'i') },
+      ],
+    }).select('_id');
+    filter.student = { $in: users.map((u) => u._id) };
+  }
+
+  const items = await Contribution.find(filter)
+    .populate('student', 'name email studentId branch year profilePhoto')
+    .populate('campaign', 'name slug')
+    .sort({ createdAt: -1 })
+    .limit(200);
+
+  res.json({ items, total: items.length });
+}));
+
+// State machine for the contribution pipeline. Every transition is audited.
+router.patch('/contributions/:id', validate(z.object({
+  action: z.enum(['schedule', 'receive', 'verify', 'reject']),
+  slot: z.string().max(120).optional().default(''),
+  collector: z.string().max(120).optional().default(''),
+  note: z.string().max(400).optional().default(''),
+})), asyncHandler(async (req, res) => {
+  const contribution = await Contribution.findById(req.params.id).populate('campaign');
+  if (!contribution) throw ApiError.notFound('Contribution not found');
+  const previousState = {
+    collectionStatus: contribution.collectionStatus,
+    verificationStatus: contribution.verificationStatus,
+  };
+  const { action, slot, collector, note } = req.body;
+  let awarded = [];
+
+  if (action === 'schedule') {
+    if (contribution.type !== 'physical' || contribution.deliveryMode !== 'pickup') {
+      throw ApiError.badRequest('Only physical pickup contributions can be scheduled');
+    }
+    if (contribution.collectionStatus !== 'not_scheduled') {
+      throw ApiError.badRequest('This pickup is already scheduled or received');
+    }
+    contribution.collectionStatus = 'scheduled';
+    contribution.scheduledSlot = slot;
+    contribution.collectedBy = collector;
+  } else if (action === 'receive') {
+    if (contribution.type !== 'physical') throw ApiError.badRequest('Only physical contributions can be marked received');
+    if (!['not_scheduled', 'scheduled'].includes(contribution.collectionStatus)) {
+      throw ApiError.badRequest('Items are already marked received');
+    }
+    contribution.collectionStatus = 'received';
+  } else if (action === 'verify') {
+    if (contribution.verificationStatus !== 'pending') throw ApiError.badRequest('This contribution was already processed');
+    if (contribution.type === 'monetary' && contribution.paymentStatus !== 'paid') {
+      throw ApiError.badRequest('Payment is not completed yet');
+    }
+    if (contribution.type === 'physical' && contribution.collectionStatus !== 'received') {
+      throw ApiError.badRequest('Mark the items as received before verifying');
+    }
+    contribution.verificationStatus = 'verified';
+    contribution.verifiedBy = req.user._id;
+    contribution.verifiedAt = new Date();
+
+    const actionType = contribution.type === 'volunteer' ? 'campaign_volunteer' : 'campaign_contribution';
+    const impact = await awardImpact({
+      studentId: contribution.student,
+      actionType,
+      sourceType: 'contribution',
+      sourceId: contribution._id,
+      title: `Contributed to ${contribution.campaign.name}`,
+      verifiedBy: `admin:${req.user._id}`,
+      metadata: {
+        campaign: contribution.campaign.slug,
+        type: contribution.type,
+        itemType: contribution.itemType,
+        quantity: contribution.quantity,
+        amount: contribution.amount,
+        volunteerRole: contribution.volunteerRole,
+      },
+    });
+    if (impact.created) awarded = [{ actionType, points: impact.points }];
+
+    await awardReferralsForSource({ sourceType: 'campaign', sourceId: contribution._id });
+  } else if (action === 'reject') {
+    if (contribution.verificationStatus !== 'pending') throw ApiError.badRequest('This contribution was already processed');
+    contribution.verificationStatus = 'rejected';
+    contribution.rejectNote = note;
+  }
+
+  await contribution.save();
+  await logAudit({
+    actor: req.user._id,
+    action: `contribution.${action}`,
+    entityType: 'contribution',
+    entityId: contribution._id,
+    previousState,
+    newState: {
+      collectionStatus: contribution.collectionStatus,
+      verificationStatus: contribution.verificationStatus,
+      awarded,
+    },
+  });
+  res.json({ contribution, awarded });
+}));
+
+/* ---------------------------------- students ---------------------------------- */
+
+router.get('/students', asyncHandler(async (req, res) => {
+  const { q } = req.query;
+  const filter = {};
+  if (q) {
+    const rx = new RegExp(escapeRegex(String(q)), 'i');
+    filter.$or = [{ name: rx }, { email: rx }, { studentId: rx }];
+  }
+  const users = await User.find(filter).sort({ createdAt: -1 }).limit(200);
+  const points = await ImpactRecord.aggregate([
+    { $group: { _id: '$student', points: { $sum: '$points' }, activities: { $sum: 1 } } },
+  ]);
+  const pointMap = new Map(points.map((p) => [String(p._id), p]));
+  res.json({
+    items: users.map((u) => ({
+      ...u.toSafeJSON(),
+      totalPoints: pointMap.get(String(u._id))?.points || 0,
+      verifiedActivities: pointMap.get(String(u._id))?.activities || 0,
+    })),
+  });
+}));
+
+// Role changes are admin-only and always audited
+router.patch('/students/:id/role', requireRole('admin'), validate(z.object({
+  role: z.enum(User.ROLES),
+})), asyncHandler(async (req, res) => {
+  const target = await User.findById(req.params.id);
+  if (!target) throw ApiError.notFound('Student not found');
+  if (String(target._id) === String(req.user._id) && req.body.role !== 'admin') {
+    throw ApiError.badRequest('You cannot demote your own account');
+  }
+  const previousState = { role: target.role };
+  target.role = req.body.role;
+  await target.save();
+  await logAudit({ actor: req.user._id, action: 'student.role-change', entityType: 'user', entityId: target._id, previousState, newState: { role: target.role } });
+  res.json({ user: target.toSafeJSON() });
+}));
+
+/* -------------------------------- recognition --------------------------------- */
+
+router.get('/impact-records', asyncHandler(async (req, res) => {
+  const { q, actionType } = req.query;
+  const filter = {};
+  if (actionType && actionType !== 'all') filter.actionType = actionType;
+  if (q) {
+    const users = await User.find({
+      $or: [
+        { name: new RegExp(escapeRegex(String(q)), 'i') },
+        { email: new RegExp(escapeRegex(String(q)), 'i') },
+      ],
+    }).select('_id');
+    filter.student = { $in: users.map((u) => u._id) };
+  }
+  const items = await ImpactRecord.find(filter)
+    .populate('student', 'name email studentId branch year')
+    .sort({ verifiedAt: -1 })
+    .limit(200);
+  res.json({ items });
+}));
+
+router.get('/recognitions', asyncHandler(async (req, res) => {
+  const filter = {};
+  if (req.query.studentId) filter.student = req.query.studentId;
+  const items = await Recognition.find(filter)
+    .populate('student', 'name email studentId branch year')
+    .sort({ issuedAt: -1 })
+    .limit(200);
+  res.json({ items });
+}));
+
+router.post('/recognitions', validate(z.object({
+  email: z.string().trim().toLowerCase().email('Enter the student\'s MMMUT email'),
+  type: z.enum(['certificate', 'title', 'milestone', 'shoutout']).optional().default('certificate'),
+  title: z.string().trim().min(3, 'Title is required'),
+  description: z.string().optional().default(''),
+})), asyncHandler(async (req, res) => {
+  const student = await User.findOne({ email: req.body.email });
+  if (!student) throw ApiError.notFound('No account found for that email');
+  const recognition = await Recognition.create({
+    student: student._id,
+    type: req.body.type,
+    title: req.body.title,
+    description: req.body.description,
+    issuedBy: req.user.name,
+  });
+  await logAudit({ actor: req.user._id, action: 'recognition.award', entityType: 'recognition', entityId: recognition._id, newState: { student: student.email, title: recognition.title } });
+  res.status(201).json({ recognition });
+}));
+
+/* ------------------------------- audit & stats -------------------------------- */
+
+router.get('/audit-logs', asyncHandler(async (req, res) => {
+  const limit = Math.min(Number(req.query.limit) || 50, 200);
+  const items = await AuditLog.find().sort({ createdAt: -1 }).limit(limit).populate('actor', 'name email role');
+  res.json({ items });
+}));
+
+router.get('/stats', asyncHandler(async (_req, res) => {
+  res.json({ stats: await getPlatformStats() });
+}));
+
+router.patch('/stats', requireRole('admin'), validate(z.object(Object.fromEntries(STAT_KEYS.map((k) => [k, optionalNumber])))), asyncHandler(async (req, res) => {
+  const stats = await setStatOverrides(req.body);
+  await logAudit({ actor: req.user._id, action: 'stats.update-overrides', entityType: 'setting', entityId: 'stats', newState: req.body });
+  res.json({ stats });
+}));
+
+/* ----------------------------------- exports ---------------------------------- */
+
+router.get('/export/:what', asyncHandler(async (req, res) => {
+  const { what } = req.params;
+  const { campaign: campaignSlug } = req.query;
+  let rows = [];
+
+  if (what === 'students') {
+    const users = await User.find().sort({ createdAt: 1 });
+    const points = await ImpactRecord.aggregate([{ $group: { _id: '$student', points: { $sum: '$points' }, activities: { $sum: 1 } } }]);
+    const map = new Map(points.map((p) => [String(p._id), p]));
+    rows = users.map((u) => ({
+      Name: u.name, Email: u.email, StudentID: u.studentId, Branch: u.branch, Year: u.year,
+      Role: u.role, TotalPoints: map.get(String(u._id))?.points || 0,
+      VerifiedActivities: map.get(String(u._id))?.activities || 0, JoinedAt: u.createdAt?.toISOString?.() || '',
+    }));
+  } else if (what === 'registrations') {
+    const regs = await Registration.find().populate('event', 'title category startDate').populate('student', 'name email studentId branch year');
+    rows = regs.map((r) => ({
+      Event: r.event?.title, Category: r.event?.category, EventDate: r.event?.startDate?.toISOString?.() || '',
+      StudentName: r.student?.name, Email: r.student?.email, StudentID: r.student?.studentId,
+      Branch: r.student?.branch, Year: r.student?.year, Status: r.status,
+      Attendance: r.attendanceStatus, ReferrerEmail: r.referrerEmail,
+      RegisteredAt: r.createdAt?.toISOString?.() || '', VerifiedAt: r.verifiedAt?.toISOString?.() || '',
+    }));
+  } else if (what === 'contributions') {
+    const filter = {};
+    if (campaignSlug && campaignSlug !== 'all') {
+      const campaign = await Campaign.findOne({ slug: campaignSlug });
+      if (campaign) filter.campaign = campaign._id;
+    }
+    const items = await Contribution.find(filter).populate('campaign', 'name slug').populate('student', 'name email studentId branch year');
+    rows = items.map((c) => ({
+      Campaign: c.campaign?.name, StudentName: c.student?.name, Email: c.student?.email, StudentID: c.student?.studentId,
+      Branch: c.student?.branch, Year: c.student?.year, Type: c.type, Item: c.itemType, Quantity: c.quantity,
+      Amount: c.amount ?? '', PaymentStatus: c.paymentStatus, DeliveryMode: c.deliveryMode,
+      DropOffLocation: c.dropOffLocation, CollectionStatus: c.collectionStatus, ScheduledSlot: c.scheduledSlot,
+      CollectedBy: c.collectedBy, VerificationStatus: c.verificationStatus, ReferrerEmail: c.referrerEmail,
+      VolunteerRole: c.volunteerRole, CreatedAt: c.createdAt?.toISOString?.() || '', VerifiedAt: c.verifiedAt?.toISOString?.() || '',
+    }));
+  } else if (what === 'impact-records') {
+    const items = await ImpactRecord.find().populate('student', 'name email studentId branch year');
+    rows = items.map((r) => ({
+      Student: r.student?.name, Email: r.student?.email, StudentID: r.student?.studentId,
+      ActionType: r.actionType, Points: r.points, Title: r.title,
+      VerifiedBy: r.verifiedBy, VerifiedAt: r.verifiedAt?.toISOString?.() || '',
+    }));
+  } else {
+    throw ApiError.badRequest('Unknown export type');
+  }
+
+  const csv = toCSV(rows);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="nss-${what}-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.send(csv);
+}));
+
+module.exports = router;

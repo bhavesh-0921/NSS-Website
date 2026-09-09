@@ -1,0 +1,47 @@
+require('dotenv').config();
+
+const env = {
+  NODE_ENV: process.env.NODE_ENV || 'development',
+  PORT: Number(process.env.PORT || 4000),
+  MONGODB_URI: process.env.MONGODB_URI || '',
+  USE_MEMORY_DB: process.env.USE_MEMORY_DB === 'true',
+  JWT_SECRET: process.env.JWT_SECRET || 'dev-only-secret-change-me',
+  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
+  COOKIE_NAME: 'nss_token',
+  ALLOWED_EMAIL_DOMAIN: (process.env.ALLOWED_EMAIL_DOMAIN || 'mmmut.ac.in').toLowerCase(),
+  ADMIN_EMAILS: (process.env.ADMIN_EMAILS || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean),
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '',
+  ENABLE_DEV_LOGIN: process.env.ENABLE_DEV_LOGIN
+    ? process.env.ENABLE_DEV_LOGIN === 'true'
+    : process.env.NODE_ENV !== 'production',
+  PAYMENT_PROVIDER: process.env.PAYMENT_PROVIDER || 'mock',
+  RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID || '',
+  RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET || '',
+  CLIENT_ORIGIN: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+};
+
+// CLIENT_ORIGIN may be a comma-separated list of origins (e.g. the Vercel UI
+// domain + localhost for dev), or `*` to allow any origin (fine for the public,
+// stateless read endpoints). CORS middleware reads this list.
+const CLIENT_ORIGINS = (env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+env.CLIENT_ORIGINS = CLIENT_ORIGINS.includes('*') ? ['*'] : CLIENT_ORIGINS;
+
+if (env.NODE_ENV === 'production') {
+  if (env.JWT_SECRET === 'dev-only-secret-change-me') {
+    throw new Error('JWT_SECRET must be set in production');
+  }
+  if (!env.MONGODB_URI && !env.USE_MEMORY_DB) {
+    throw new Error('MONGODB_URI must be set in production');
+  }
+  if (env.ENABLE_DEV_LOGIN) {
+    throw new Error('ENABLE_DEV_LOGIN must be false in production');
+  }
+}
+
+module.exports = env;

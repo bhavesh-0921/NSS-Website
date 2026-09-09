@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply scroll-smooth;
+  }
+  body {
+    @apply bg-paper font-sans text-mauve antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply text-indigo;
+  }
+  /* headings inherit inside dark brand panels */
+  .bg-indigo :is(h1, h2, h3, h4),
+  .bg-indigo-900 :is(h1, h2, h3, h4),
+  .bg-ink :is(h1, h2, h3, h4),
+  .bg-ink-900 :is(h1, h2, h3, h4) {
+    color: inherit;
+  }
+  ::selection {
+    @apply bg-indigo text-white;
+  }
+  /* visible keyboard focus everywhere, in the brand accent */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #d24b25;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
+  /* mono section label — the recurring editorial marker */
+  .eyebrow {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.3em] text-accent-600;
+  }
+  .input {
+    @apply w-full rounded-[2px] border border-lavender/60 bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-mauve/50 focus:border-indigo focus:ring-2 focus:ring-indigo/15 disabled:cursor-not-allowed disabled:bg-ink-50;
+  }
+  .label {
+    @apply mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-mauve;
+  }
+  .card {
+    @apply rounded-[3px] border border-lavender/50 bg-white;
+  }
+  /* light sweep across filled buttons on hover */
+  .btn-sweep {
+    @apply relative overflow-hidden;
+  }
+  .btn-sweep::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-120%) skewX(-18deg);
+    background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, 0.25) 50%, transparent 68%);
+    transition: transform 0.7s ease;
+    pointer-events: none;
+  }
+  .btn-sweep:hover::after {
+    transform: translateX(120%) skewX(-18deg);
+  }
+  /* photographs fade in once decoded — no blank flashes on slow links */
+  .fade-img {
+    opacity: 0;
+    transition: opacity 0.7s ease;
+  }
+  .fade-img.img-loaded {
+    opacity: 1;
+  }
+}

@@ -1,0 +1,127 @@
+const router = require('express').Router();
+const { OAuth2Client } = require('google-auth-library');
+const { z } = require('zod');
+const env = require('../config/env');
+const User = require('../models/User');
+const ApiError = require('../utils/ApiError');
+const asyncHandler = require('../utils/asyncHandler');
+const validate = require('../middleware/validate');
+const { requireAuth, signToken, setAuthCookie, clearAuthCookie } = require('../middleware/auth');
+const { logAudit } = require('../services/audit.service');
+
+const googleClient = env.GOOGLE_CLIENT_ID ? new OAuth2Client(env.GOOGLE_CLIENT_ID) : null;
+
+// Creates the student profile on first login; promotes to admin if the email
+// is in the server-side ADMIN_EMAILS allowlist. Role NEVER comes from client.
+async function findOrCreateUser({ email, name, picture, googleId }) {
+  email = String(email).toLowerCase().trim();
+  if (!email.endsWith(`@${env.ALLOWED_EMAIL_DOMAIN}`)) {
+    throw ApiError.forbidden(`Only @${env.ALLOWED_EMAIL_DOMAIN} accounts can sign in to the NSS portal`);
+  }
+  let user = await User.findOne({ email });
+  if (!user) {
+    user = await User.create({
+      email,
+      name: name || email.split('@')[0],
+      profilePhoto: picture || '',
+      googleId: googleId || undefined,
+      role: env.ADMIN_EMAILS.includes(email) ? 'admin' : 'student',
+    });
+  } else {
+    let dirty = false;
+    if (env.ADMIN_EMAILS.includes(email) && user.role !== 'admin') {
+      user.role = 'admin';
+      dirty = true;
+    }
+    if (googleId && !user.googleId) {
+      user.googleId = googleId;
+      dirty = true;
+    }
+    if (picture && !user.profilePhoto) {
+      user.profilePhoto = picture;
+      dirty = true;
+    }
+    if (dirty) await user.save();
+  }
+  return user;
+}
+
+// Public config the client needs before rendering login/payment UI
+router.get('/config', (_req, res) => {
+  res.json({
+    appName: 'NSS MMMUT',
+    domain: env.ALLOWED_EMAIL_DOMAIN,
+    googleClientId: env.GOOGLE_CLIENT_ID || null,
+    devLoginEnabled: env.ENABLE_DEV_LOGIN,
+    paymentProvider: activePaymentProvider(),
+  });
+});
+
+router.post('/google', asyncHandler(async (req, res) => {
+  if (!googleClient) {
+    throw new ApiError(503, 'Google sign-in is not configured on the server yet (set GOOGLE_CLIENT_ID)');
+  }
+  const credential = String(req.body?.credential || '');
+  if (!credential) throw ApiError.badRequest('Missing Google credential');
+  const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: env.GOOGLE_CLIENT_ID });
+  const payload = ticket.getPayload();
+  const user = await findOrCreateUser({ email: payload.email, name: payload.name, picture: payload.picture, googleId: payload.sub });
+  setAuthCookie(res, signToken(user));
+  await logAudit({ actor: user._id, action: 'auth.login', entityType: 'user', entityId: user._id, newState: { via: 'google' } });
+  res.json({ user: user.toSafeJSON() });
+}));
+
+const devSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+  name: z.string().trim().optional(),
+  studentId: z.string().trim().max(20).optional(),
+  branch: z.string().trim().max(50).optional(),
+  year: z.string().trim().max(10).optional(),
+});
+
+// DEV-ONLY login so the team can test every flow without Google credentials.
+// The route is not registered in production (ENABLE_DEV_LOGIN=false).
+router.post('/dev', asyncHandler(async (req, res) => {
+  if (!env.ENABLE_DEV_LOGIN) throw ApiError.forbidden('Dev login is disabled on this server');
+  const { email, name, studentId, branch, year } = devSchema.parse(req.body);
+  const user = await findOrCreateUser({ email, name });
+  if (studentId || branch || year) {
+    user.studentId = studentId || user.studentId;
+    user.branch = branch || user.branch;
+    user.year = year || user.year;
+    await user.save();
+  }
+  setAuthCookie(res, signToken(user));
+  await logAudit({ actor: user._id, action: 'auth.login', entityType: 'user', entityId: user._id, newState: { via: 'dev' } });
+  res.json({ user: user.toSafeJSON() });
+}));
+
+router.post('/logout', (req, res) => {
+  clearAuthCookie(res);
+  res.json({ ok: true });
+});
+
+router.get('/me', requireAuth, (req, res) => {
+  res.json({ user: req.user.toSafeJSON() });
+});
+
+const profileSchema = z.object({
+  name: z.string().trim().min(1, 'Name cannot be empty').max(80).optional(),
+  studentId: z.string().trim().max(20).optional(),
+  branch: z.string().trim().max(50).optional(),
+  year: z.string().trim().max(10).optional(),
+});
+
+router.patch('/me', requireAuth, validate(profileSchema), asyncHandler(async (req, res) => {
+  Object.assign(req.user, req.body);
+  await req.user.save();
+  res.json({ user: req.user.toSafeJSON() });
+}));
+
+function activePaymentProvider() {
+  return env.PAYMENT_PROVIDER === 'razorpay' && env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET
+    ? 'razorpay'
+    : 'mock';
+}
+
+module.exports = router;

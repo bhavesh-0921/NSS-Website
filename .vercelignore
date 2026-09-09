@@ -1,0 +1,16 @@
+# Keep the deployment small & fast — only source + the serverless function upload.
+node_modules
+client/node_modules
+server/node_modules
+client/dist
+dist
+*.log
+npm-debug.log*
+.scratch
+docs
+.vercel
+# Never upload the 330 MB source booklet at the repo root (not served by the site).
+# `/*.pdf` matches only at the repo root — the site's client/public/brochure.pdf is kept.
+/*.pdf
+Thumbs.db
+.DS_Store

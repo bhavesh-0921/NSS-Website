@@ -1,0 +1,36 @@
+# dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# builds
+client/dist/
+dist/
+
+# environment & secrets
+.env
+.env.local
+.env.*.local
+server/.env
+
+# logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# editor
+.vscode/
+.idea/
+
+# caches
+.vite/
+coverage/
+.cache/
+
+.vercel
+.env*
+
+# 330 MB source booklet at repo root — too large for GitHub (>100 MB limit),
+# and not used by the site (the site uses client/public/brochure.pdf).
+/*.pdf
