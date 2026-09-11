@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { Instagram, Linkedin, Mail, Youtube } from 'lucide-react';
-import { site } from '../../content/site';
+import { useSite } from '../../context/SiteContext';
 import { Logo } from './Navbar';
 
 export default function Footer() {
+  const site = useSite();
   return (
     <footer className="bg-indigo-900 text-paper">
       <div className="container-page grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-12 lg:py-20">

@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import useApi from '../../hooks/useApi';
 import { adminApi } from '../../api/endpoints';
 import Button from '../../components/ui/Button';
+import ImageUploadField from '../../components/ui/ImageUploadField';
 import { Field, Input, Select, Textarea } from '../../components/ui/Form';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 
@@ -115,19 +116,23 @@ export default function AdminEventForm() {
           <Field label="Capacity (0 = unlimited)">
             <Input type="number" min="0" value={f.capacity} onChange={(e) => set({ capacity: e.target.value })} />
           </Field>
-          <Field label="Image">
+          <Field label="Preset image (optional shortcut)">
             <Select value={IMAGES.some((i) => i.v === f.image) ? f.image : 'custom'} onChange={(e) => e.target.value !== 'custom' && set({ image: e.target.value })}>
+              <option value="custom">Custom / uploaded photo</option>
               {IMAGES.map((i) => (
                 <option key={i.v} value={i.v}>{i.l}</option>
               ))}
-              <option value="custom">Custom URL…</option>
             </Select>
           </Field>
-          {!IMAGES.some((i) => i.v === f.image) && (
-            <Field label="Custom image URL" className="sm:col-span-2">
-              <Input value={f.image} onChange={(e) => set({ image: e.target.value })} placeholder="https://…" />
-            </Field>
-          )}
+          <div className="sm:col-span-2">
+            <ImageUploadField
+              label="Event photo"
+              value={f.image}
+              onChange={(url) => set({ image: url })}
+              aspect="aspect-[16/9]"
+              hint="Upload a real photo from this event — it's compressed and stored automatically."
+            />
+          </div>
         </div>
 
         <Field label="Short description" required hint="Shown on event cards.">

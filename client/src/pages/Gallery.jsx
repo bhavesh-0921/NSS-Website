@@ -3,7 +3,6 @@ import { Camera, X } from 'lucide-react';
 import useApi from '../hooks/useApi';
 import { publicApi } from '../api/endpoints';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
-import { site } from '../content/site';
 import { fmtDate } from '../lib/format';
 
 export default function Gallery() {
@@ -11,8 +10,8 @@ export default function Gallery() {
   const [category, setCategory] = useState('All');
   const [lightbox, setLightbox] = useState(null);
 
-  // when the API is unreachable (pre-backend hosting), show the site's photo set
-  const items = data?.items?.length ? data.items : error ? site.demo.gallery : [];
+  // The Media collection is the source of truth — no bundled stock photos.
+  const items = data?.items || [];
   const categories = useMemo(() => ['All', ...new Set(items.map((i) => i.category).filter(Boolean))], [items]);
   const filtered = category === 'All' ? items : items.filter((i) => i.category === category);
   const closeRef = useRef(null);
@@ -66,7 +65,7 @@ export default function Gallery() {
           {loading && <LoadingState label="Loading photos…" />}
           {error && <ErrorState error={error} onRetry={refetch} className="mt-8" />}
           {!loading && !error && filtered.length === 0 && (
-            <EmptyState icon={Camera} title="No photos in this category yet" className="mt-8" />
+            <EmptyState icon={Camera} title={category === 'All' ? 'No photos published yet' : 'No photos in this category yet'} text={category === 'All' ? 'The NSS team publishes real event photographs from Admin → Photos & Gallery.' : undefined} className="mt-8" />
           )}
 
           {!loading && !error && filtered.length > 0 && (

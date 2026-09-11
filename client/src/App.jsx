@@ -29,10 +29,13 @@ import AdminEvents from './pages/admin/AdminEvents';
 import AdminEventForm from './pages/admin/AdminEventForm';
 import AdminParticipants from './pages/admin/AdminParticipants';
 import AdminCampaign from './pages/admin/AdminCampaign';
+import AdminCampaigns from './pages/admin/AdminCampaigns';
 import AdminContributions from './pages/admin/AdminContributions';
 import AdminImpact from './pages/admin/AdminImpact';
 import AdminStudents from './pages/admin/AdminStudents';
 import AdminReports from './pages/admin/AdminReports';
+import AdminMedia from './pages/admin/AdminMedia';
+import AdminSiteContent from './pages/admin/AdminSiteContent';
 
 // route → tab title, first match wins (order matters for dynamic segments)
 const TITLES = [
@@ -126,10 +129,13 @@ export default function App() {
           }
         >
           <Route index element={<AdminDashboard />} />
+          <Route path="site" element={<AdminSiteContent />} />
+          <Route path="media" element={<AdminMedia />} />
           <Route path="events" element={<AdminEvents />} />
           <Route path="events/create" element={<AdminEventForm />} />
           <Route path="events/:id/edit" element={<AdminEventForm />} />
           <Route path="events/:id/participants" element={<AdminParticipants />} />
+          <Route path="campaigns" element={<AdminCampaigns />} />
           <Route path="campaigns/:slug" element={<AdminCampaign />} />
           <Route path="contributions" element={<AdminContributions />} />
           <Route path="impact" element={<AdminImpact />} />

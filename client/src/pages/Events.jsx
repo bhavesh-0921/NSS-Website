@@ -5,7 +5,6 @@ import useApi from '../hooks/useApi';
 import { eventsApi } from '../api/endpoints';
 import EventCard from '../components/cards/EventCard';
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/States';
-import { site } from '../content/site';
 import { CalendarX2 } from 'lucide-react';
 
 const STATUS_TABS = [
@@ -32,18 +31,9 @@ export default function Events() {
   }, [status, category, q]);
 
   const { data, loading, error, refetch } = useApi(() => eventsApi.list(query), [query]);
-  // when the API is unreachable (pre-backend hosting), show the demo directory
-  const demoItems = useMemo(() => {
-    let list = site.demo.events;
-    if (status !== 'all') list = list.filter((e) => e.computedStatus === status);
-    if (category !== 'All') list = list.filter((e) => e.category === category);
-    if (q.trim()) {
-      const hay = `${q.trim().toLowerCase()}`;
-      list = list.filter((e) => `${e.title} ${e.description} ${e.location}`.toLowerCase().includes(hay));
-    }
-    return list;
-  }, [status, category, q]);
-  const items = data?.items?.length ? data.items : error ? demoItems : [];
+  // Backend is the source of truth — an empty directory means "no events yet",
+  // never demo/stock entries.
+  const items = data?.items || [];
 
   return (
     <>

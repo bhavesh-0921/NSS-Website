@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { BookOpen, GraduationCap, HandHeart, HeartPulse, Leaf, ShieldAlert, Users } from 'lucide-react';
 import useApi from '../hooks/useApi';
 import { publicApi } from '../api/endpoints';
-import { site } from '../content/site';
+import { useSite } from '../context/SiteContext';
 import { Eyebrow } from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import { ErrorState, LoadingState } from '../components/ui/States';
@@ -25,6 +25,7 @@ const ACTION_LABELS = {
 };
 
 export default function About() {
+  const site = useSite();
   const { data, loading, error, refetch } = useApi(() => publicApi.impactRules(), []);
   const rules = (data?.rules || []).filter((r) => r.active);
 

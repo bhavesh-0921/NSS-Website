@@ -3,7 +3,16 @@ const asyncHandler = require('../utils/asyncHandler');
 const PointRule = require('../models/PointRule');
 const Media = require('../models/Media');
 const Report = require('../models/Report');
+const Setting = require('../models/Setting');
 const { getPlatformStats } = require('../services/stats.service');
+
+// Site content (hero slides, about section, video) managed from the admin
+// console. Falls back to nothing — the client keeps its bundled defaults when
+// this returns an empty value, so the site never renders blank.
+router.get('/site', asyncHandler(async (_req, res) => {
+  const setting = await Setting.findOne({ key: 'site' }).lean();
+  res.json({ site: setting?.value || null });
+}));
 
 router.get('/stats', asyncHandler(async (_req, res) => {
   res.json({ stats: await getPlatformStats() });

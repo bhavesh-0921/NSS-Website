@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { site } from '../../content/site';
+import { useSite } from '../../context/SiteContext';
 import Button from '../ui/Button';
 
 const AUTOPLAY_MS = 8000;
@@ -7,9 +7,12 @@ const AUTOPLAY_MS = 8000;
 /**
  * Split hero: deep-indigo panel (kicker, headline, CTAs, slide index)
  * beside a full-height photograph that plays a slow Ken Burns zoom-out.
+ * Slides come from live site content (Admin → Site Content) with the
+ * bundled defaults as fallback.
  */
 export default function HeroCarousel() {
-  const slides = site.heroSlides;
+  const site = useSite();
+  const slides = site.heroSlides?.length ? site.heroSlides : [{ image: '/images/hero-welcome.jpg', kicker: site.name, title: site.tagline }];
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchStartX = useRef(null);
@@ -69,10 +72,12 @@ export default function HeroCarousel() {
             <p className="mt-6 max-w-md text-[15px] leading-relaxed text-lavender">{slide.description}</p>
           )}
           <div className="mt-9 flex flex-wrap items-center gap-3">
-            <Button to={slide.primary.to} variant="cta" size="lg">
-              {slide.primary.label}
-            </Button>
-            {slide.secondary && (
+            {slide.primary && (
+              <Button to={slide.primary.to} variant="cta" size="lg">
+                {slide.primary.label}
+              </Button>
+            )}
+            {slide.secondary && slide.secondary.to && (
               <Button to={slide.secondary.to} variant="outline-light" size="lg">
                 {slide.secondary.label}
               </Button>

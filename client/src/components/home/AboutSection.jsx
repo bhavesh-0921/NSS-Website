@@ -1,11 +1,12 @@
-import { site } from '../../content/site';
+import { useSite } from '../../context/SiteContext';
 
 /**
  * "01 — Who we are": editorial manifesto. Sticky serif statement left,
  * running text + the motto as a pull-quote right, wide photograph below
- * with a slow zoom-out.
+ * with a slow zoom-out. All copy/photos come from live site content.
  */
 export default function AboutSection() {
+  const site = useSite();
   return (
     <section id="about" className="bg-paper py-24 sm:py-32">
       <div className="container-page">

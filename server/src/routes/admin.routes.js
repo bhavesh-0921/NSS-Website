@@ -8,6 +8,8 @@ const Contribution = require('../models/Contribution');
 const ImpactRecord = require('../models/ImpactRecord');
 const Recognition = require('../models/Recognition');
 const AuditLog = require('../models/AuditLog');
+const Setting = require('../models/Setting');
+const Media = require('../models/Media');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const validate = require('../middleware/validate');
@@ -326,6 +328,7 @@ router.get('/campaigns/:slug/overview', asyncHandler(async (req, res) => {
 
 const campaignSchema = z.object({
   name: z.string().trim().min(3),
+  slug: z.string().trim().toLowerCase().optional().default(''),
   tagline: z.string().optional().default(''),
   description: z.string().optional().default(''),
   cause: z.string().optional().default(''),
@@ -345,6 +348,60 @@ router.post('/campaigns', validate(campaignSchema), asyncHandler(async (req, res
   });
   await logAudit({ actor: req.user._id, action: 'campaign.create', entityType: 'campaign', entityId: campaign._id, newState: { name: campaign.name } });
   res.status(201).json({ campaign });
+}));
+
+router.patch('/campaigns/:id', validate(campaignSchema.partial()), asyncHandler(async (req, res) => {
+  const campaign = await Campaign.findById(req.params.id);
+  if (!campaign) throw ApiError.notFound('Campaign not found');
+  const previousState = { name: campaign.name, tagline: campaign.tagline };
+  if (req.body.endDate && req.body.startDate && new Date(req.body.endDate) < new Date(req.body.startDate)) {
+    throw ApiError.badRequest('End date must be after the start date');
+  }
+  Object.assign(campaign, req.body);
+  await campaign.save();
+  await logAudit({ actor: req.user._id, action: 'campaign.update', entityType: 'campaign', entityId: campaign._id, previousState, newState: { name: campaign.name } });
+  res.json({ campaign });
+}));
+
+/* ------------------------------- report archive ------------------------------ */
+
+const reportBodySchema = z.object({
+  title: z.string().trim().min(3, 'Give the report a title'),
+  year: z.string().trim().min(4, 'Year is required (e.g. 2025-26)'),
+  type: z.enum(['annual', 'event', 'campaign']).optional().default('annual'),
+  summary: z.string().trim().optional().default(''),
+  coverImage: z.string().trim().optional().default(''),
+  pdfUrl: z.string().trim().optional().default(''),
+  stats: z.record(z.any()).optional().default({}),
+});
+
+router.get('/reports', asyncHandler(async (_req, res) => {
+  const items = await Report.find().sort({ publishedAt: -1 }).lean();
+  res.json({ items });
+}));
+
+router.post('/reports', validate(reportBodySchema), asyncHandler(async (req, res) => {
+  const report = await Report.create({ ...req.body });
+  await logAudit({ actor: req.user._id, action: 'report.create', entityType: 'report', entityId: report._id, newState: { title: report.title, year: report.year } });
+  res.status(201).json({ report });
+}));
+
+router.patch('/reports/:id', validate(reportBodySchema.partial()), asyncHandler(async (req, res) => {
+  const report = await Report.findById(req.params.id);
+  if (!report) throw ApiError.notFound('Report not found');
+  const previousState = { title: report.title, year: report.year };
+  Object.assign(report, req.body);
+  await report.save();
+  await logAudit({ actor: req.user._id, action: 'report.update', entityType: 'report', entityId: report._id, previousState, newState: { title: report.title } });
+  res.json({ report });
+}));
+
+router.delete('/reports/:id', asyncHandler(async (req, res) => {
+  const report = await Report.findById(req.params.id);
+  if (!report) throw ApiError.notFound('Report not found');
+  await report.deleteOne();
+  await logAudit({ actor: req.user._id, action: 'report.delete', entityType: 'report', entityId: req.params.id, previousState: { title: report.title } });
+  res.json({ deleted: true });
 }));
 
 /* -------------------------------- contributions ------------------------------- */
@@ -572,6 +629,132 @@ router.patch('/stats', requireRole('admin'), validate(z.object(Object.fromEntrie
   const stats = await setStatOverrides(req.body);
   await logAudit({ actor: req.user._id, action: 'stats.update-overrides', entityType: 'setting', entityId: 'stats', newState: req.body });
   res.json({ stats });
+}));
+
+/* ------------------------------ photo gallery -------------------------------- */
+
+const mediaBodySchema = z.object({
+  title: z.string().trim().min(2, 'Give the photo a title'),
+  caption: z.string().trim().optional().default(''),
+  imageUrl: z.string().trim().min(1, 'Image is required'),
+  category: z.string().trim().optional().default('General'),
+  year: z.string().trim().optional().default(''),
+  event: z.string().trim().optional().nullable(),
+  featured: z.coerce.boolean().optional().default(false),
+  takenAt: optionalDate.optional().default(null),
+});
+
+router.get('/media', asyncHandler(async (req, res) => {
+  const { category } = req.query;
+  const filter = {};
+  if (category && category !== 'All') filter.category = category;
+  const items = await Media.find(filter).sort({ takenAt: -1, createdAt: -1 }).lean();
+  res.json({ items });
+}));
+
+router.post('/media', validate(mediaBodySchema), asyncHandler(async (req, res) => {
+  const { event, takenAt, ...rest } = req.body;
+  const media = await Media.create({
+    ...rest,
+    event: event && mongoose.isValidObjectId(event) ? event : null,
+    takenAt: takenAt || new Date(),
+  });
+  await logAudit({ actor: req.user._id, action: 'media.create', entityType: 'media', entityId: media._id, newState: { title: media.title, imageUrl: media.imageUrl } });
+  res.status(201).json({ media });
+}));
+
+router.patch('/media/:id', validate(mediaBodySchema.partial()), asyncHandler(async (req, res) => {
+  const media = await Media.findById(req.params.id);
+  if (!media) throw ApiError.notFound('Photo not found');
+  const previousState = { title: media.title, category: media.category, featured: media.featured };
+  if (req.body.event !== undefined) {
+    req.body.event = req.body.event && mongoose.isValidObjectId(req.body.event) ? req.body.event : null;
+  }
+  Object.assign(media, req.body);
+  await media.save();
+  await logAudit({ actor: req.user._id, action: 'media.update', entityType: 'media', entityId: media._id, previousState, newState: { title: media.title, category: media.category, featured: media.featured } });
+  res.json({ media });
+}));
+
+router.delete('/media/:id', asyncHandler(async (req, res) => {
+  const media = await Media.findById(req.params.id);
+  if (!media) throw ApiError.notFound('Photo not found');
+  await media.deleteOne();
+  await logAudit({ actor: req.user._id, action: 'media.delete', entityType: 'media', entityId: req.params.id, previousState: { title: media.title } });
+  res.json({ deleted: true });
+}));
+
+/* ------------------------------- site content -------------------------------- */
+
+const heroSlideSchema = z.object({
+  image: z.string().trim().min(1),
+  kicker: z.string().trim().optional().default(''),
+  title: z.string().trim().optional().default(''),
+  description: z.string().trim().optional().default(''),
+  primary: z.object({ label: z.string(), to: z.string() }).optional(),
+  secondary: z.object({ label: z.string(), to: z.string() }).nullable().optional(),
+});
+
+const siteBodySchema = z.object({
+  heroSlides: z.array(heroSlideSchema).max(6).optional(),
+  about: z.object({
+    image: z.string().trim().optional().default(''),
+    imageCaption: z.string().trim().optional().default(''),
+    eyebrow: z.string().trim().optional().default(''),
+    statement: z.string().trim().optional().default(''),
+    paragraphs: z.array(z.string()).optional(),
+    mottoText: z.string().trim().optional().default(''),
+    mottoLabel: z.string().trim().optional().default(''),
+  }).optional(),
+  video: z.object({
+    eyebrow: z.string().trim().optional().default(''),
+    title: z.string().trim().optional().default(''),
+    description: z.string().trim().optional().default(''),
+    youtubeId: z.string().trim().optional().default(''),
+    channelUrl: z.string().trim().optional().default(''),
+    channelLabel: z.string().trim().optional().default(''),
+  }).optional(),
+  contact: z.object({
+    email: z.string().trim().optional().default(''),
+    address: z.string().trim().optional().default(''),
+  }).optional(),
+  socials: z.object({
+    instagram: z.string().trim().optional().default(''),
+    youtube: z.string().trim().optional().default(''),
+    linkedin: z.string().trim().optional().default(''),
+  }).optional(),
+  footer: z.object({
+    blurb: z.string().trim().optional().default(''),
+  }).optional(),
+  getInvolved: z.array(z.object({
+    title: z.string().trim().min(1),
+    text: z.string().trim().optional().default(''),
+    to: z.string().trim().optional().default('/'),
+  })).max(6).optional(),
+});
+
+router.get('/site', asyncHandler(async (_req, res) => {
+  const setting = await Setting.findOne({ key: 'site' }).lean();
+  res.json({ site: setting?.value || null });
+}));
+
+router.patch('/site', requireRole('admin'), validate(siteBodySchema), asyncHandler(async (req, res) => {
+  const existing = await Setting.findOne({ key: 'site' }).lean();
+  const base = existing?.value || {};
+  // Deep-merge so saving one section (e.g. hero) never wipes the others.
+  const merged = { ...base, ...req.body };
+  if (req.body.about && base.about) merged.about = { ...base.about, ...req.body.about };
+  if (req.body.video && base.video) merged.video = { ...base.video, ...req.body.video };
+  if (req.body.contact && base.contact) merged.contact = { ...base.contact, ...req.body.contact };
+  if (req.body.socials && base.socials) merged.socials = { ...base.socials, ...req.body.socials };
+  if (req.body.footer && base.footer) merged.footer = { ...base.footer, ...req.body.footer };
+  const setting = await Setting.findOneAndUpdate(
+    { key: 'site' },
+    { $set: { value: merged } },
+    { new: true, upsert: true }
+  );
+  await logAudit({ actor: req.user._id, action: 'site.update', entityType: 'setting', entityId: 'site', newState: req.body });
+  res.json({ site: setting.value });
 }));
 
 /* ----------------------------------- exports ---------------------------------- */

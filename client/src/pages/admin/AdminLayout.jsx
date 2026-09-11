@@ -1,10 +1,13 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { CalendarRange, FileDown, FolderHeart, LayoutDashboard, PackageSearch, ShieldCheck, Trophy, Users } from 'lucide-react';
+import { CalendarRange, FileDown, FolderHeart, Image, LayoutDashboard, Megaphone, PackageSearch, PanelsTopLeft, ShieldCheck, Trophy, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const NAV = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin/site', label: 'Site Content', icon: PanelsTopLeft },
+  { to: '/admin/media', label: 'Photos & Gallery', icon: Image },
   { to: '/admin/events', label: 'Events', icon: CalendarRange },
+  { to: '/admin/campaigns', label: 'Campaigns', icon: Megaphone },
   { to: '/admin/campaigns/aayansh', label: 'AAYANSH', icon: FolderHeart, end: true },
   { to: '/admin/contributions', label: 'Contributions', icon: PackageSearch },
   { to: '/admin/impact', label: 'Impact & Recognition', icon: Trophy },

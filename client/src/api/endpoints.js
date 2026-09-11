@@ -14,6 +14,7 @@ export const publicApi = {
   impactRules: () => request('/impact-rules'),
   media: (query = '') => request(`/media${query}`),
   reports: () => request('/reports'),
+  site: () => request('/site'),
 };
 
 export const eventsApi = {
@@ -54,6 +55,8 @@ export const adminApi = {
   bulkVerify: (eventId, emails) =>
     request(`/admin/events/${eventId}/verify-attendance`, { method: 'POST', body: { presentEmails: emails } }),
   campaigns: () => request('/admin/campaigns'),
+  createCampaign: (body) => request('/admin/campaigns', { method: 'POST', body }),
+  updateCampaign: (id, body) => request(`/admin/campaigns/${id}`, { method: 'PATCH', body }),
   campaignOverview: (slug) => request(`/admin/campaigns/${slug}/overview`),
   contributions: (query = '') => request(`/admin/contributions${query}`),
   contributionAction: (id, body) => request(`/admin/contributions/${id}`, { method: 'PATCH', body }),
@@ -65,4 +68,20 @@ export const adminApi = {
   auditLogs: (limit = 50) => request(`/admin/audit-logs?limit=${limit}`),
   stats: () => request('/admin/stats'),
   updateStats: (body) => request('/admin/stats', { method: 'PATCH', body }),
+  // photo gallery
+  media: (query = '') => request(`/admin/media${query}`),
+  createMedia: (body) => request('/admin/media', { method: 'POST', body }),
+  updateMedia: (id, body) => request(`/admin/media/${id}`, { method: 'PATCH', body }),
+  deleteMedia: (id) => request(`/admin/media/${id}`, { method: 'DELETE' }),
+  // site content (hero slides, about, video, contact, footer links)
+  site: () => request('/admin/site'),
+  updateSite: (body) => request('/admin/site', { method: 'PATCH', body }),
+  // report archive
+  reports: () => request('/admin/reports'),
+  createReport: (body) => request('/admin/reports', { method: 'POST', body }),
+  updateReport: (id, body) => request(`/admin/reports/${id}`, { method: 'PATCH', body }),
+  deleteReport: (id) => request(`/admin/reports/${id}`, { method: 'DELETE' }),
+  // image upload → { imageUrl }
+  uploadImage: (dataUrl, filename) =>
+    request('/images', { method: 'POST', body: { dataUrl, filename } }),
 };

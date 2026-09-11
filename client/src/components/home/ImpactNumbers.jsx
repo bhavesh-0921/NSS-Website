@@ -1,6 +1,5 @@
 import useApi from '../../hooks/useApi';
 import { publicApi } from '../../api/endpoints';
-import { site } from '../../content/site';
 import { ErrorState, Skeleton } from '../ui/States';
 import CountUp from '../ui/CountUp';
 import Reveal from '../ui/Reveal';
@@ -25,8 +24,8 @@ const CARDS = [
  */
 export default function ImpactNumbers() {
   const { data, loading, error, refetch } = useApi(() => publicApi.stats(), []);
-  // when the API is unreachable (pre-backend hosting), show placeholder figures
-  const stats = data?.stats || (error ? site.demo.stats : {});
+  // Backend is the source of truth (live counts + verified overrides).
+  const stats = data?.stats || {};
 
   return (
     <section id="impact" className="bg-indigo py-16 sm:py-20">
@@ -46,6 +45,12 @@ export default function ImpactNumbers() {
                 <Skeleton className="mt-4 h-3 w-24 !bg-indigo-600/60" />
               </div>
             ))}
+          </div>
+        )}
+
+        {error && (
+          <div className="mt-14">
+            <ErrorState error={error} onRetry={refetch} />
           </div>
         )}
 

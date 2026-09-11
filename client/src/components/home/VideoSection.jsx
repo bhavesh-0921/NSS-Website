@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Play } from 'lucide-react';
-import { site } from '../../content/site';
+import { useSite } from '../../context/SiteContext';
 import Button from '../ui/Button';
 import Reveal from '../ui/Reveal';
 
-const { video: V } = site;
-
 /**
  * "NSS in motion" — click-to-play YouTube feature (loads the iframe
- * only after the visitor presses play).
+ * only after the visitor presses play). Editable in Admin → Site Content.
  */
 export default function VideoSection() {
+  const site = useSite();
+  const { video: V } = site;
   const [playing, setPlaying] = useState(false);
 
   return (

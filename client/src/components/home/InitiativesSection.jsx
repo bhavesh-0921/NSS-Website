@@ -5,7 +5,6 @@ import { campaignApi } from '../../api/endpoints';
 import { useAuth } from '../../context/AuthContext';
 import Button from '../ui/Button';
 import Reveal from '../ui/Reveal';
-import { site } from '../../content/site';
 import { ErrorState, Skeleton } from '../ui/States';
 import { inr } from '../../lib/format';
 
@@ -34,9 +33,12 @@ const METHODS = [
 export default function AayanshFeature() {
   const { user } = useAuth();
   const { data, loading, error, refetch } = useApi(() => campaignApi.detail('aayansh'), []);
-  // when the API is unreachable (pre-backend hosting), fall back to site copy
-  const campaign = data?.campaign || (error ? site.demo.campaign : null);
-  const stats = data?.publicStats || (error ? site.demo.campaign.stats : null);
+  // Backend is the source of truth. No stock fallback — an empty campaign means
+  // the section stays hidden until AAYANSH is seeded/created.
+  const campaign = data?.campaign || null;
+  const stats = data?.publicStats || null;
+
+  if (!loading && !error && !campaign) return null;
 
   return (
     <section id="aayansh" className="bg-paper py-24 sm:py-32">
@@ -59,6 +61,10 @@ export default function AayanshFeature() {
               ))}
             </div>
           </div>
+        )}
+
+        {error && (
+          <ErrorState error={error} onRetry={refetch} className="mt-8" />
         )}
 
         {!loading && !error && campaign && (

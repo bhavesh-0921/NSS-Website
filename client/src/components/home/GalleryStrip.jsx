@@ -1,18 +1,18 @@
 import { Link } from 'react-router-dom';
 import useApi from '../../hooks/useApi';
 import { publicApi } from '../../api/endpoints';
-import { site } from '../../content/site';
 import Reveal from '../ui/Reveal';
 import { Skeleton } from '../ui/States';
 
 /**
  * "04 — From the field": hairline photo grid, muted until hovered,
- * with a slow zoom on hover.
+ * with a slow zoom on hover. Real admin-published photos only — no stock.
  */
 export default function GalleryStrip() {
-  const { data, loading, error } = useApi(() => publicApi.media('?limit=4'), []);
-  // when the API is unreachable (pre-backend hosting), show the site's photo set
-  const items = (data?.items?.length ? data.items : error ? site.demo.gallery : []).slice(0, 4);
+  const { data, loading, error } = useApi(() => publicApi.media('?featured=true&limit=4'), []);
+  const items = (data?.items || []).slice(0, 4);
+
+  if (!loading && !error && items.length === 0) return null;
 
   return (
     <section className="bg-paper py-24 sm:py-36">

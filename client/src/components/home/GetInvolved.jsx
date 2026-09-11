@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { site } from '../../content/site';
+import { useSite } from '../../context/SiteContext';
 
 /**
  * "05 — Get involved": plain rows with hairline dividers. No cards.
  */
 export default function GetInvolved() {
+  const site = useSite();
   return (
     <section className="border-t border-ink/10 bg-paper py-20 sm:py-28">
       <div className="container-page">
