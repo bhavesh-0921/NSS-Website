@@ -21,6 +21,12 @@ export function AuthProvider({ children }) {
     return r.user;
   }, []);
 
+  const loginSupabase = useCallback(async (accessToken) => {
+    const r = await authApi.loginSupabase(accessToken);
+    setUser(r.user);
+    return r.user;
+  }, []);
+
   const loginDev = useCallback(async (payload) => {
     const r = await authApi.loginDev(payload);
     setUser(r.user);
@@ -44,7 +50,7 @@ export function AuthProvider({ children }) {
   const isStaff = Boolean(user && (user.role === 'admin' || user.role === 'coordinator'));
 
   return (
-    <AuthContext.Provider value={{ user, loading, loginGoogle, loginDev, logout, updateProfile, isStaff }}>
+    <AuthContext.Provider value={{ user, loading, loginGoogle, loginSupabase, loginDev, logout, updateProfile, isStaff }}>
       {children}
     </AuthContext.Provider>
   );

@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.45.4",
     "lucide-react": "^0.441.0",
     "nss-mmmut-platform": "file:..",
     "page-flip": "^2.0.7",

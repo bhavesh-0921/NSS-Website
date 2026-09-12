@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const { OAuth2Client } = require('google-auth-library');
+const jwt = require('jsonwebtoken');
 const { z } = require('zod');
 const env = require('../config/env');
 const User = require('../models/User');
@@ -51,7 +52,10 @@ router.get('/config', (_req, res) => {
   res.json({
     appName: 'NSS MMMUT',
     domain: env.ALLOWED_EMAIL_DOMAIN,
+    authMode: env.AUTH_MODE,
     googleClientId: env.GOOGLE_CLIENT_ID || null,
+    supabaseUrl: env.SUPABASE_URL || null,
+    supabaseAnonKey: env.SUPABASE_ANON_KEY || null,
     devLoginEnabled: env.ENABLE_DEV_LOGIN,
     paymentProvider: activePaymentProvider(),
   });
@@ -68,6 +72,50 @@ router.post('/google', asyncHandler(async (req, res) => {
   const user = await findOrCreateUser({ email: payload.email, name: payload.name, picture: payload.picture, googleId: payload.sub });
   setAuthCookie(res, signToken(user));
   await logAudit({ actor: user._id, action: 'auth.login', entityType: 'user', entityId: user._id, newState: { via: 'google' } });
+  res.json({ user: user.toSafeJSON() });
+}));
+
+// Supabase email magic-link / OTP auth. The client exchanges a one-time code
+// for a Supabase session (an access token) and sends that token here. We verify
+// its HS256 signature + issuer, enforce the allowed domain, then mint our own
+// httpOnly session cookie — roles are still resolved server-side as usual.
+function verifySupabaseToken(token) {
+  const base = env.SUPABASE_URL.replace(/\/+$/, '');
+  return jwt.verify(token, env.SUPABASE_JWT_SECRET, {
+    algorithms: ['HS256'],
+    issuer: `${base}/auth/v1`,
+  });
+}
+
+router.post('/supabase', asyncHandler(async (req, res) => {
+  if (!env.SUPABASE_URL || !env.SUPABASE_JWT_SECRET) {
+    throw new ApiError(503, 'Supabase sign-in is not configured on the server yet (set SUPABASE_URL, SUPABASE_JWT_SECRET)');
+  }
+  const token = String(req.body?.accessToken || req.body?.access_token || '');
+  if (!token) throw ApiError.badRequest('Missing Supabase access token');
+
+  let payload;
+  try {
+    payload = verifySupabaseToken(token);
+  } catch {
+    throw new ApiError(401, 'Invalid or expired Supabase session');
+  }
+
+  const email = String(payload.email || '').toLowerCase().trim();
+  if (!email) throw ApiError.badRequest('Supabase session did not include an email');
+  if (env.ALLOWED_EMAIL_DOMAIN && !email.endsWith(`@${env.ALLOWED_EMAIL_DOMAIN}`)) {
+    throw ApiError.forbidden(`Only @${env.ALLOWED_EMAIL_DOMAIN} accounts can sign in to the NSS portal`);
+  }
+
+  const meta = payload.user_metadata || {};
+  const user = await findOrCreateUser({
+    email,
+    name: meta.full_name || meta.name || email.split('@')[0],
+    picture: meta.avatar_url || meta.picture || '',
+    googleId: payload.sub || undefined,
+  });
+  setAuthCookie(res, signToken(user));
+  await logAudit({ actor: user._id, action: 'auth.login', entityType: 'user', entityId: user._id, newState: { via: 'supabase' } });
   res.json({ user: user.toSafeJSON() });
 }));
 

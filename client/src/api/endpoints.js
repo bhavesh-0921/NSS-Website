@@ -4,6 +4,7 @@ export const authApi = {
   config: () => request('/auth/config'),
   me: () => request('/auth/me'),
   loginGoogle: (credential) => request('/auth/google', { method: 'POST', body: { credential } }),
+  loginSupabase: (accessToken) => request('/auth/supabase', { method: 'POST', body: { accessToken } }),
   loginDev: (payload) => request('/auth/dev', { method: 'POST', body: payload }),
   logout: () => request('/auth/logout', { method: 'POST' }),
   updateProfile: (payload) => request('/auth/me', { method: 'PATCH', body: payload }),

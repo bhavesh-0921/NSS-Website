@@ -14,6 +14,11 @@ const env = {
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean),
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '',
+  // Supabase (email magic-link / OTP). URL + JWT secret enable it; anon key is
+  // public and only used by the client to start an auth flow.
+  SUPABASE_URL: process.env.SUPABASE_URL || '',
+  SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY || '',
+  SUPABASE_JWT_SECRET: process.env.SUPABASE_JWT_SECRET || '',
   ENABLE_DEV_LOGIN: process.env.ENABLE_DEV_LOGIN
     ? process.env.ENABLE_DEV_LOGIN === 'true'
     : process.env.NODE_ENV !== 'production',
@@ -31,6 +36,14 @@ const CLIENT_ORIGINS = (env.CLIENT_ORIGIN || 'http://localhost:5173')
   .map((s) => s.trim())
   .filter(Boolean);
 env.CLIENT_ORIGINS = CLIENT_ORIGINS.includes('*') ? ['*'] : CLIENT_ORIGINS;
+
+// Which sign-in the client should render. Prefer Supabase once configured
+// (free email OTP), otherwise Google, otherwise nothing (dev-only fallback).
+env.AUTH_MODE = env.SUPABASE_URL && env.SUPABASE_JWT_SECRET
+  ? 'supabase'
+  : env.GOOGLE_CLIENT_ID
+    ? 'google'
+    : '';
 
 if (env.NODE_ENV === 'production') {
   if (env.JWT_SECRET === 'dev-only-secret-change-me') {
