@@ -74,16 +74,19 @@ function GoogleSignIn({ onSuccess }) {
  */
 function SupabaseSignIn({ onSuccess }) {
   const [cfg, setCfg] = useState({ url: null, anon: null });
-  const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const clientRef = useRef(null);
+  const onSuccessRef = useRef(onSuccess);
+  const consumedRef = useRef(false);
 
   useEffect(() => {
     Promise.resolve(authApi.config()).then((c) => setCfg({ url: c.supabaseUrl, anon: c.supabaseAnonKey })).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+  }, [onSuccess]);
 
   function client() {
     if (!clientRef.current && cfg.url && cfg.anon) {
@@ -92,40 +95,45 @@ function SupabaseSignIn({ onSuccess }) {
     return clientRef.current;
   }
 
-  async function sendCode() {
-    setError(null);
-    setBusy(true);
-    try {
-      if (!/\S+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(email)) throw new Error('Enter a valid email address');
-      const { error } = await client().auth.signInWithOtp({
-        email: email.trim(),
-        options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
-      });
-      if (error) throw new Error(error.message);
-      setSent(true);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
+  // Google (and any other OAuth) comes back to this page with tokens in the
+  // URL hash. supabase-js consumes it into a session automatically — pick it
+  // up, hand the access token to our server, then scrub the URL clean.
+  useEffect(() => {
+    const supa = client();
+    if (!supa) return undefined;
+    const url = window.location.href;
+    if (!url.includes('access_token=') && !url.includes('error=')) return undefined;
+    supa.auth.getSession().then(async ({ data }) => {
+      const session = data?.session;
+      if (session && !consumedRef.current) {
+        consumedRef.current = true;
+        window.history.replaceState({}, '', window.location.pathname + window.location.search);
+        try {
+          await onSuccessRef.current(session.access_token);
+        } catch (e) {
+          setError(e.message);
+        }
+      }
+    }).catch(() => {});
+    return undefined;
+  }, [cfg.url, cfg.anon]);
 
-  async function verifyCode() {
+  async function signInGoogle() {
     setError(null);
     setBusy(true);
     try {
-      if (!/^\d{6}$/.test(code.trim())) throw new Error('Enter the 6-digit code from your email');
-      const { data, error } = await client().auth.verifyOtp({
-        email: email.trim(),
-        token: code.trim(),
-        type: 'email',
+      // hd hints Google to show only @mmmut.ac.in workspace accounts first;
+      // the server still enforces the domain, so personal accounts are rejected.
+      const { error: e } = await client().auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin + window.location.pathname,
+          queryParams: { hd: 'mmmut.ac.in', prompt: 'select_account' },
+        },
       });
-      if (error) throw new Error(error.message);
-      if (!data?.session) throw new Error('No session returned — please try again');
-      await onSuccess(data.session.access_token);
+      if (e) throw new Error(e.message);
     } catch (e) {
       setError(e.message);
-    } finally {
       setBusy(false);
     }
   }
@@ -139,33 +147,23 @@ function SupabaseSignIn({ onSuccess }) {
     );
   }
 
-  if (!sent) {
-    return (
-      <form onSubmit={(e) => { e.preventDefault(); sendCode(); }} className="space-y-4">
-        <Field label="MMMUT email" required>
-          <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@mmmut.ac.in" autoComplete="email" />
-        </Field>
-        {error && <p className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-600">{error}</p>}
-        <Button type="submit" disabled={busy} className="w-full" size="lg">
-          <Mail className="h-4 w-4" /> {busy ? 'Sending…' : 'Send sign-in code'}
-        </Button>
-        <p className="text-[11px] leading-relaxed text-mauve/70">We’ll email a one-time code to your <code className="font-mono">@mmmut.ac.in</code> address. No password needed.</p>
-      </form>
-    );
-  }
-
   return (
-    <form onSubmit={(e) => { e.preventDefault(); verifyCode(); }} className="space-y-4">
-      <p className="text-xs leading-relaxed text-mauve">A code was sent to <span className="font-semibold">{email}</span>. Check your inbox (and spam).</p>
-      <Field label="6-digit code" required>
-        <Input type="text" inputMode="numeric" required value={code} onChange={(e) => setCode(e.target.value)} placeholder="000000" autoComplete="one-time-code" />
-      </Field>
-      {error && <p className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-600">{error}</p>}
-      <Button type="submit" disabled={busy} className="w-full" size="lg">
-        <KeyRound className="h-4 w-4" /> {busy ? 'Signing in…' : 'Verify & sign in'}
+    <div className="space-y-4">
+      <Button type="button" variant="outline" className="w-full" size="lg" disabled={busy} onClick={signInGoogle}>
+        <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1Z" />
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.65l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z" />
+          <path fill="#FBBC05" d="M5.84 14.11a6.6 6.6 0 0 1 0-4.22V7.05H2.18a11 11 0 0 0 0 9.9l3.66-2.84Z" />
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.05l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38Z" />
+        </svg>
+        {busy ? 'Redirecting…' : 'Continue with Google'}
       </Button>
-      <button type="button" onClick={() => setSent(false)} className="text-[11px] font-semibold text-mauve underline">← Use a different email</button>
-    </form>
+      {error && <p className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-600">{error}</p>}
+      <p className="text-[11px] leading-relaxed text-mauve/70">
+        Use your <code className="font-mono">@mmmut.ac.in</code> Google account. No password, no email codes —
+        you'll be signed in and ready to participate right away.
+      </p>
+    </div>
   );
 }
 
@@ -190,8 +188,11 @@ export default function Login() {
   }
 
   async function handleSupabase(accessToken) {
-    await loginSupabase(accessToken);
-    navigate(next, { replace: true });
+    const user = await loginSupabase(accessToken);
+    // Staff land straight in the operations console; students go to their
+    // service record where they can register for events and campaigns.
+    const staffHome = user?.role === 'admin' || user?.role === 'coordinator' ? '/admin' : '/student';
+    navigate(params.get('next') || staffHome, { replace: true });
   }
 
   async function handleDev(e) {
