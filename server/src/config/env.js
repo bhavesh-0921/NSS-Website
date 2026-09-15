@@ -61,6 +61,12 @@ if (LEGACY_DOMAIN_VAR) {
 console.log(
   `[config] sign-in is open: any Google account can sign up. Admins (${env.ADMIN_EMAILS.join(', ') || 'none'}) come from ADMIN_EMAILS.`
 );
+if (!env.ADMIN_EMAILS.length) {
+  console.warn(
+    '[config] WARNING: ADMIN_EMAILS is empty — nobody can sign in as admin, and existing admins are left as they are. ' +
+      'Set ADMIN_EMAILS to the admin email address(es).'
+  );
+}
 
 if (env.NODE_ENV === 'production') {
   if (env.JWT_SECRET === 'dev-only-secret-change-me') {

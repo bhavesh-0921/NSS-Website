@@ -23,6 +23,10 @@ const googleClient = env.GOOGLE_CLIENT_ID ? new OAuth2Client(env.GOOGLE_CLIENT_I
 async function findOrCreateUser({ email, name, picture, googleId }) {
   email = String(email).toLowerCase().trim();
   const shouldBeAdmin = env.ADMIN_EMAILS.includes(email);
+  // An EMPTY allowlist means "not configured", never "demote everybody" — the
+  // server already warns about it at boot. Only an explicit allowlist can take
+  // admin away from an existing admin.
+  const allowlistConfigured = env.ADMIN_EMAILS.length > 0;
   let user = await User.findOne({ email });
   if (!user) {
     user = await User.create({
@@ -38,7 +42,7 @@ async function findOrCreateUser({ email, name, picture, googleId }) {
       user.role = 'admin';
       dirty = true;
     }
-    if (!shouldBeAdmin && user.role === 'admin') {
+    if (allowlistConfigured && !shouldBeAdmin && user.role === 'admin') {
       user.role = 'student';
       dirty = true;
     }
