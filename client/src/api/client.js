@@ -6,8 +6,9 @@ export class ApiError extends Error {
   }
 }
 
-// In dev, /api is proxied by Vite. In production, set VITE_API_URL
-// (e.g. https://sample-api.vercel.app/api) to point at the hosted API.
+// In dev, /api is proxied by Vite. On the live single-project deploy the API
+// is same-origin (/api/*), so nothing needs setting. Only if you split the UI
+// and API onto separate hosts set VITE_API_URL (e.g. https://mmmutnss-api.vercel.app/api).
 const BASE = import.meta.env.VITE_API_URL || '/api';
 
 async function request(path, { method = 'GET', body } = {}) {

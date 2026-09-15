@@ -23,6 +23,12 @@ The official digital platform for **NSS MMMUT** (Madan Mohan Malaviya University
 
 ## Engineering skills
 
+### Deployment
+
+Single Vercel project at `mmmutnss.vercel.app` (see `DEPLOY.md`). Two-project
+split hosting is supported by the code (`VITE_API_URL` + `CLIENT_ORIGIN`) but
+not used.
+
 ### Issue tracker
 
 Local markdown under `.scratch/<feature>/` until the GitHub repo exists. See `docs/agents/issue-tracker.md`.

@@ -103,11 +103,12 @@ The design language is official NSS branding: deep indigo `#342d6f` and signal o
 
 Set `PAYMENT_PROVIDER=razorpay` + key/secret. Monetary contributions create a Razorpay order; checkout opens client-side; the server verifies the `order_id|payment_id` HMAC signature before marking anything paid. The `mock` provider (default in dev) simulates the same flow and is clearly labeled TEST MODE in the UI. Card data is never stored — only order ids, transaction references and status.
 
-## Deployment (student-team simple)
+## Deployment
 
-One Express API + one static SPA. Recommended: Render/Railway for the API (Node service, `npm start` in `server/`, set env vars, MongoDB Atlas) and Vercel/Netlify/Cloudflare Pages for `client/dist` with `/api` proxied or `CLIENT_ORIGIN` + API URL configured. No microservices, no containers required.
-
----
+**Live:** https://mmmutnss.vercel.app — one Vercel project (repo root) serving
+the SPA at `/` and the Express API at `/api/*` (`api/index.js`). Full checklist:
+**`DEPLOY.md`**. Legacy two-project layout (`sample-ui` / `sample-api`) is
+retired; `CLIENT_ORIGIN` still exists for split-host setups.
 
 ## Repository layout
 
