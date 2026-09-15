@@ -43,25 +43,37 @@ function signToken(user) {
   });
 }
 
-function setAuthCookie(res, token) {
-  res.cookie(env.COOKIE_NAME, token, {
-    httpOnly: true,
-    // Production UI and API live on different domains (Vercel), so the cookie
-    // must be SameSite=None to be sent on cross-site requests. Dev (same-origin
-    // Vite proxy) uses Lax, which is the safer default.
-    sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
-    secure: env.NODE_ENV === 'production',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-    path: '/',
-  });
+// Session cookie options. Split-domain deploys (the UI and the API are separate
+// Vercel projects on different hosts, and browsers treat every *.vercel.app host
+// as its own site) need SameSite=None or the cookie is never sent back on the
+// cross-site fetch — the user would "log in" and immediately look logged out.
+// Same-origin deploys are better served by the stricter Lax.
+//
+// This is decided from the actual request (Origin vs Host + HTTPS) rather than
+// NODE_ENV, so both topologies work without any extra configuration and local
+// dev over http://localhost keeps a Lax cookie.
+function cookieOptions(req) {
+  const secure = Boolean(req.secure) || String(req.get('x-forwarded-proto') || '').split(',')[0].trim() === 'https';
+  let sameSite = 'lax';
+  const origin = req.get('origin') || '';
+  if (origin) {
+    try {
+      sameSite = new URL(origin).host === req.get('host') ? 'lax' : 'none';
+    } catch {
+      sameSite = 'none';
+    }
+  }
+  // Browsers reject SameSite=None without Secure, so never pair them loosely.
+  if (sameSite === 'none' && !secure) sameSite = 'lax';
+  return { httpOnly: true, sameSite, secure, path: '/' };
 }
 
-function clearAuthCookie(res) {
-  res.clearCookie(env.COOKIE_NAME, {
-    sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
-    secure: env.NODE_ENV === 'production',
-    path: '/',
-  });
+function setAuthCookie(req, res, token) {
+  res.cookie(env.COOKIE_NAME, token, { ...cookieOptions(req), maxAge: 7 * 24 * 60 * 60 * 1000 });
+}
+
+function clearAuthCookie(req, res) {
+  res.clearCookie(env.COOKIE_NAME, cookieOptions(req));
 }
 
 module.exports = { attachUser, requireAuth, requireRole, signToken, setAuthCookie, clearAuthCookie };

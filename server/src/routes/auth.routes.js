@@ -81,7 +81,7 @@ router.post('/google', asyncHandler(async (req, res) => {
   const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: env.GOOGLE_CLIENT_ID });
   const payload = ticket.getPayload();
   const user = await findOrCreateUser({ email: payload.email, name: payload.name, picture: payload.picture, googleId: payload.sub });
-  setAuthCookie(res, signToken(user));
+  setAuthCookie(req, res, signToken(user));
   await logAudit({ actor: user._id, action: 'auth.login', entityType: 'user', entityId: user._id, newState: { via: 'google' } });
   res.json({ user: user.toSafeJSON() });
 }));
@@ -160,7 +160,7 @@ router.post('/supabase', asyncHandler(async (req, res) => {
     picture: meta.avatar_url || meta.picture || '',
     googleId: payload.sub || undefined,
   });
-  setAuthCookie(res, signToken(user));
+  setAuthCookie(req, res, signToken(user));
   await logAudit({ actor: user._id, action: 'auth.login', entityType: 'user', entityId: user._id, newState: { via: 'supabase' } });
   res.json({ user: user.toSafeJSON() });
 }));
@@ -174,7 +174,8 @@ const devSchema = z.object({
 });
 
 // DEV-ONLY login so the team can test every flow without Google credentials.
-// The route is not registered in production (ENABLE_DEV_LOGIN=false).
+// Registered but answers 403 unless ENABLE_DEV_LOGIN=true (never true in
+// production — the server refuses to boot with it on).
 router.post('/dev', asyncHandler(async (req, res) => {
   if (!env.ENABLE_DEV_LOGIN) throw ApiError.forbidden('Dev login is disabled on this server');
   const { email, name, studentId, branch, year } = devSchema.parse(req.body);
@@ -185,13 +186,13 @@ router.post('/dev', asyncHandler(async (req, res) => {
     user.year = year || user.year;
     await user.save();
   }
-  setAuthCookie(res, signToken(user));
+  setAuthCookie(req, res, signToken(user));
   await logAudit({ actor: user._id, action: 'auth.login', entityType: 'user', entityId: user._id, newState: { via: 'dev' } });
   res.json({ user: user.toSafeJSON() });
 }));
 
 router.post('/logout', (req, res) => {
-  clearAuthCookie(res);
+  clearAuthCookie(req, res);
   res.json({ ok: true });
 });
 
