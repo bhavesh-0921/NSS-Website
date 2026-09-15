@@ -12,6 +12,31 @@ const SiteContext = createContext(staticSite);
 
 const isPlainObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
+// Last-known live content, cached per bundle so a saved site update paints on
+// the very first frame of the next visit instead of flashing the code defaults.
+const CACHE_KEY = 'nss.site.v1';
+const CACHE_VERSION = staticSite.__version || 1;
+
+function readCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.version !== CACHE_VERSION || !parsed.site) return null;
+    return parsed.site;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(merged) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ version: CACHE_VERSION, site: merged }));
+  } catch {
+    // private mode / quota — caching is best-effort only
+  }
+}
+
 function merge(base, override) {
   if (override === undefined || override === null) return base;
   if (!isPlainObject(base) || !isPlainObject(override)) return override;
@@ -21,17 +46,30 @@ function merge(base, override) {
 }
 
 export function SiteProvider({ children }) {
-  const [site, setSite] = useState(staticSite);
+  // First paint: cached live content if we have it (no flash), else bundled defaults.
+  const [site, setSite] = useState(() => {
+    const cached = readCache();
+    return cached ? merge(staticSite, cached) : staticSite;
+  });
 
   useEffect(() => {
     let alive = true;
     publicApi
       .site()
       .then((res) => {
-        if (alive && res?.site) setSite(merge(staticSite, res.site));
+        if (!alive) return;
+        if (res?.site) {
+          const merged = merge(staticSite, res.site);
+          setSite(merged);
+          writeCache(merged);
+        } else {
+          // Admin has never saved — drop any stale cache so the flash-free
+          // first paint matches what the API would return anyway.
+          try { localStorage.removeItem(CACHE_KEY); } catch { /* ignore */ }
+        }
       })
       .catch(() => {
-        // keep bundled defaults
+        // keep whatever is already painted (cache or bundled defaults)
       });
     return () => {
       alive = false;
