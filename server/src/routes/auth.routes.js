@@ -12,13 +12,17 @@ const { logAudit } = require('../services/audit.service');
 
 const googleClient = env.GOOGLE_CLIENT_ID ? new OAuth2Client(env.GOOGLE_CLIENT_ID) : null;
 
-// Creates the student profile on first login; promotes to admin if the email
-// is in the server-side ADMIN_EMAILS allowlist. Role NEVER comes from client.
+// Creates the student profile on first login. Role NEVER comes from the client:
+// it is derived server-side from ADMIN_EMAILS, which is authoritative — an email
+// in the list is promoted to admin, and an existing admin who is no longer
+// listed is demoted back to student (so the allowlist stays the single source
+// of truth instead of leaking stale admins forever).
+//
+// Sign-in is OPEN: EVERY Google account can sign up and gets a `student`
+// profile on first login. There is deliberately no domain allowlist.
 async function findOrCreateUser({ email, name, picture, googleId }) {
   email = String(email).toLowerCase().trim();
-  if (!email.endsWith(`@${env.ALLOWED_EMAIL_DOMAIN}`)) {
-    throw ApiError.forbidden(`Only @${env.ALLOWED_EMAIL_DOMAIN} accounts can sign in to the NSS portal`);
-  }
+  const shouldBeAdmin = env.ADMIN_EMAILS.includes(email);
   let user = await User.findOne({ email });
   if (!user) {
     user = await User.create({
@@ -26,12 +30,16 @@ async function findOrCreateUser({ email, name, picture, googleId }) {
       name: name || email.split('@')[0],
       profilePhoto: picture || '',
       googleId: googleId || undefined,
-      role: env.ADMIN_EMAILS.includes(email) ? 'admin' : 'student',
+      role: shouldBeAdmin ? 'admin' : 'student',
     });
   } else {
     let dirty = false;
-    if (env.ADMIN_EMAILS.includes(email) && user.role !== 'admin') {
+    if (shouldBeAdmin && user.role !== 'admin') {
       user.role = 'admin';
+      dirty = true;
+    }
+    if (!shouldBeAdmin && user.role === 'admin') {
+      user.role = 'student';
       dirty = true;
     }
     if (googleId && !user.googleId) {
@@ -51,7 +59,6 @@ async function findOrCreateUser({ email, name, picture, googleId }) {
 router.get('/config', (_req, res) => {
   res.json({
     appName: 'NSS MMMUT',
-    domain: env.ALLOWED_EMAIL_DOMAIN,
     authMode: env.AUTH_MODE,
     googleClientId: env.GOOGLE_CLIENT_ID || null,
     supabaseUrl: env.SUPABASE_URL || null,
@@ -75,37 +82,72 @@ router.post('/google', asyncHandler(async (req, res) => {
   res.json({ user: user.toSafeJSON() });
 }));
 
-// Supabase email magic-link / OTP auth. The client exchanges a one-time code
-// for a Supabase session (an access token) and sends that token here. We verify
-// its HS256 signature + issuer, enforce the allowed domain, then mint our own
-// httpOnly session cookie — roles are still resolved server-side as usual.
-function verifySupabaseToken(token) {
-  const base = env.SUPABASE_URL.replace(/\/+$/, '');
-  return jwt.verify(token, env.SUPABASE_JWT_SECRET, {
-    algorithms: ['HS256'],
-    issuer: `${base}/auth/v1`,
+// Supabase email magic-link / OAuth sign-in. The client gets a session access
+// token and sends it here. We verify its signature + issuer, enforce the
+// allowed domain, then mint our own httpOnly session cookie — roles are still
+// resolved server-side as usual.
+//
+// Supabase projects may sign session JWTs either with the legacy symmetric
+// JWT secret (HS256) or with the newer asymmetric signing keys (ES256/RS256,
+// published at the JWKS endpoint). Support both so either project setup works.
+const crypto = require('crypto');
+
+const jwksCache = { keys: null, fetchedAt: 0 };
+const JWKS_TTL_MS = 60 * 60 * 1000;
+
+function supabaseBase() {
+  return env.SUPABASE_URL.replace(/\/+$/, '');
+}
+
+async function fetchJwks() {
+  if (jwksCache.keys && Date.now() - jwksCache.fetchedAt < JWKS_TTL_MS) {
+    return jwksCache.keys;
+  }
+  const res = await fetch(`${supabaseBase()}/auth/v1/.well-known/jwks.json`);
+  if (!res.ok) throw new Error(`JWKS endpoint returned ${res.status}`);
+  const body = await res.json();
+  jwksCache.keys = body.keys || [];
+  jwksCache.fetchedAt = Date.now();
+  return jwksCache.keys;
+}
+
+async function verifySupabaseToken(token) {
+  const issuer = `${supabaseBase()}/auth/v1`;
+  const header = jwt.decode(token, { complete: true })?.header || {};
+
+  // Legacy project config: symmetric HS256 with the dashboard JWT secret.
+  if (header.alg === 'HS256' && env.SUPABASE_JWT_SECRET) {
+    return jwt.verify(token, env.SUPABASE_JWT_SECRET, { algorithms: ['HS256'], issuer });
+  }
+
+  // Current project config: asymmetric keys (ES256/RS256) resolved via JWKS.
+  const keys = await fetchJwks();
+  const jwk = header.kid ? keys.find((k) => k.kid === header.kid) : keys[0];
+  if (!jwk) throw new Error('No matching Supabase signing key');
+  const publicKey = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+  return jwt.verify(token, publicKey, {
+    algorithms: ['ES256', 'RS256'],
+    issuer,
   });
 }
 
 router.post('/supabase', asyncHandler(async (req, res) => {
-  if (!env.SUPABASE_URL || !env.SUPABASE_JWT_SECRET) {
-    throw new ApiError(503, 'Supabase sign-in is not configured on the server yet (set SUPABASE_URL, SUPABASE_JWT_SECRET)');
+  if (!env.SUPABASE_URL) {
+    throw new ApiError(503, 'Supabase sign-in is not configured on the server yet (set SUPABASE_URL)');
   }
   const token = String(req.body?.accessToken || req.body?.access_token || '');
   if (!token) throw ApiError.badRequest('Missing Supabase access token');
 
   let payload;
   try {
-    payload = verifySupabaseToken(token);
-  } catch {
+    payload = await verifySupabaseToken(token);
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
     throw new ApiError(401, 'Invalid or expired Supabase session');
   }
 
   const email = String(payload.email || '').toLowerCase().trim();
   if (!email) throw ApiError.badRequest('Supabase session did not include an email');
-  if (env.ALLOWED_EMAIL_DOMAIN && !email.endsWith(`@${env.ALLOWED_EMAIL_DOMAIN}`)) {
-    throw ApiError.forbidden(`Only @${env.ALLOWED_EMAIL_DOMAIN} accounts can sign in to the NSS portal`);
-  }
 
   const meta = payload.user_metadata || {};
   const user = await findOrCreateUser({

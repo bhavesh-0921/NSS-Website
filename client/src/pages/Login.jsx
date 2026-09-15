@@ -68,7 +68,7 @@ function GoogleSignIn({ onSuccess }) {
 
 /**
  * Supabase email magic-link / OTP sign-in (free tier — no card, no Google app).
- * 1) User enters their @mmmut.ac.in email → Supabase emails a 6-digit code.
+ * 1) User enters their email → Supabase emails a 6-digit code.
  * 2) User enters the code → we exchange it for a Supabase session and pass its
  *    access token to our server, which verifies it and issues our own cookie.
  */
@@ -122,13 +122,13 @@ function SupabaseSignIn({ onSuccess }) {
     setError(null);
     setBusy(true);
     try {
-      // hd hints Google to show only @mmmut.ac.in workspace accounts first;
-      // the server still enforces the domain, so personal accounts are rejected.
+      // Open sign-in: any Google account is accepted. The server decides the
+      // role (ADMIN_EMAILS) — there is no domain allowlist.
       const { error: e } = await client().auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: window.location.origin + window.location.pathname,
-          queryParams: { hd: 'mmmut.ac.in', prompt: 'select_account' },
+          queryParams: { prompt: 'select_account' },
         },
       });
       if (e) throw new Error(e.message);
@@ -160,8 +160,8 @@ function SupabaseSignIn({ onSuccess }) {
       </Button>
       {error && <p className="rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-600">{error}</p>}
       <p className="text-[11px] leading-relaxed text-mauve/70">
-        Use your <code className="font-mono">@mmmut.ac.in</code> Google account. No password, no email codes —
-        you'll be signed in and ready to participate right away.
+        Continue with the Google account you want on your service record — no
+        password, no email codes.
       </p>
     </div>
   );
@@ -224,8 +224,7 @@ export default function Login() {
             <Logo />
             <h1 className="mt-6 font-display text-3xl font-bold text-ink">Sign in to NSS MMMUT</h1>
             <p className="mt-2 text-sm leading-relaxed text-mauve">
-              Only <span className="font-semibold text-ink">@mmmut.ac.in</span> addresses can sign in — this keeps every
-              record on the platform tied to a real student.
+              Anyone with a Google account can sign in — your profile is created automatically on first login.
             </p>
 
             <div className="mt-7 rounded-3xl border border-lavender/50 bg-white p-7 shadow-card">
@@ -245,13 +244,13 @@ export default function Login() {
                     <span className="h-px flex-1 bg-ink-50" /> development mode <span className="h-px flex-1 bg-ink-50" />
                   </div>
                   <form onSubmit={handleDev} className="space-y-4">
-                    <Field label="MMMUT email" required>
+                    <Field label="Email" required>
                       <Input
                         type="email"
                         required
                         value={form.email}
                         onChange={(e) => setForm({ ...form, email: e.target.value })}
-                        placeholder="you@mmmut.ac.in"
+                        placeholder="you@example.com"
                         autoComplete="email"
                       />
                     </Field>
@@ -292,7 +291,7 @@ export default function Login() {
               <p className="font-mono text-[11px] font-bold uppercase tracking-[0.24em] text-accent-400">What happens next</p>
               <ol className="mt-6 space-y-6">
                 {[
-                  { icon: Mail, title: 'Authenticate', text: 'Verify with your @mmmut.ac.in Google account — no passwords on this platform.' },
+                  { icon: Mail, title: 'Authenticate', text: 'Verify with your Google account — no passwords on this platform.' },
                   { icon: ShieldCheck, title: 'Your service record is created', text: 'First login creates your profile. Add student ID, branch and year so organisers can verify you.' },
                   { icon: KeyRound, title: 'Participate & get recognised', text: 'Register for events, contribute to campaigns, and earn impact points for every verified action.' },
                 ].map((s, i) => (

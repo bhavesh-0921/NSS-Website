@@ -16,12 +16,16 @@ export default function StudentDashboard() {
   if (loading) return <LoadingState label="Loading your dashboard…" />;
   if (error) return <ErrorState error={error} onRetry={refetch} />;
 
-  const { summary, rank, nextEvent, pendingContributions, recentImpact, leaderboard } = data;
+  const { summary, rank } = data;
+  const nextEvent = data.nextEvent || null;
+  const pendingContributions = data.pendingContributions || [];
+  const recentImpact = data.recentImpact || [];
+  const leaderboard = data.leaderboard || [];
   const tiles = [
-    { icon: Flame, label: 'Impact points', value: summary.totalPoints, to: '/student/impact' },
+    { icon: Flame, label: 'Impact points', value: summary?.totalPoints ?? 0, to: '/student/impact' },
     { icon: Trophy, label: 'Rank (all-time)', value: rank ? `#${rank}` : '—', to: '/student/impact' },
-    { icon: ClipboardList, label: 'Verified activities', value: summary.totalActivities, to: '/student/impact' },
-    { icon: HandHeart, label: 'Events · Campaigns', value: `${summary.events} · ${summary.campaigns}`, to: '/student/events' },
+    { icon: ClipboardList, label: 'Verified activities', value: summary?.totalActivities ?? 0, to: '/student/impact' },
+    { icon: HandHeart, label: 'Events · Campaigns', value: `${summary?.events ?? 0} · ${summary?.campaigns ?? 0}`, to: '/student/events' },
   ];
 
   return (

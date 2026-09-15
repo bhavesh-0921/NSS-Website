@@ -11,8 +11,10 @@ export default function Achievements() {
   if (loading) return <LoadingState label="Loading achievements…" />;
   if (error) return <ErrorState error={error} onRetry={refetch} />;
 
-  const { recognitions, milestones, summary } = data;
-  const nextMilestone = milestones.find((m) => !m.achieved);
+  const recognitions = data.recognitions || [];
+  const milestones = data.milestones || [];
+  const summary = data.summary || { totalPoints: 0 };
+  const nextMilestone = (milestones || []).find((m) => !m.achieved);
 
   return (
     <div className="max-w-4xl space-y-10">

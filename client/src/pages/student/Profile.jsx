@@ -145,13 +145,13 @@ export default function Profile() {
       {/* recognition */}
       <section>
         <h2 className="font-display text-lg font-bold text-ink">Recognition</h2>
-        {loading ? null : error ? null : data.recognitions.length === 0 ? (
+        {loading ? null : error ? null : (data?.recognitions || []).length === 0 ? (
           <p className="mt-3 rounded-2xl border border-dashed border-lavender p-6 text-sm text-mauve/70">
             No recognition issued yet. NSS awards titles and certificates for outstanding verified service.
           </p>
         ) : (
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            {data.recognitions.map((r) => (
+            {(data?.recognitions || []).map((r) => (
               <div key={r._id} className="card flex gap-4 p-5">
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent-500 to-accent-600 text-white shadow-chip">
                   {r.type === 'milestone' ? <BadgeCheck className="h-5 w-5" /> : <Award className="h-5 w-5" />}
@@ -174,7 +174,7 @@ export default function Profile() {
         <section>
           <h2 className="font-display text-lg font-bold text-ink">Milestones</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {data.milestones.map((m) => (
+            {(data.milestones || []).map((m) => (
               <div key={m.title} className={`flex items-center gap-4 rounded-2xl border p-4 ${m.achieved ? 'border-emerald-200 bg-emerald-50/60' : 'border-lavender/50 bg-white'}`}>
                 <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${m.achieved ? 'bg-emerald-500 text-white' : 'bg-ink-50 text-mauve/70'}`}>
                   {m.achieved ? <Check className="h-4 w-4" strokeWidth={3} /> : <span className="font-mono text-[10px] font-bold">{m.points}</span>}

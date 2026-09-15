@@ -40,7 +40,8 @@ export default function AdminStudents() {
         <div>
           <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">Students</h1>
           <p className="mt-1 text-sm text-mauve">
-            Accounts are created by MMMUT Google login — never manually. {user.role !== 'admin' && 'Role changes require an admin.'}
+            Accounts are created by Google sign-in — never manually. Everyone who logs in appears here, newest first.{' '}
+            {user.role !== 'admin' ? 'Role changes require an admin.' : 'Change any role from the dropdown in the Role column.'}
           </p>
         </div>
         <label className="relative">

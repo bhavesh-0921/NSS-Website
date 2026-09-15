@@ -27,7 +27,10 @@ export default function Impact() {
   if (loading) return <LoadingState label="Loading your impact…" />;
   if (error) return <ErrorState error={error} onRetry={refetch} />;
 
-  const { summary, rank, records, rules } = data;
+  const summary = data.summary || {};
+  const rank = data.rank ?? null;
+  const records = data.records || [];
+  const rules = data.rules || [];
 
   return (
     <div className="max-w-5xl space-y-8">

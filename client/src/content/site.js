@@ -70,7 +70,7 @@ export const site = {
     { title: 'Contribute to AAYANSH', text: 'Items, funds or a few evenings of your time — the flow takes under two minutes.', to: '/campaigns/aayansh/register' },
     { title: 'Read the cause', text: 'What AAYANSH is, who it reaches, and exactly how your contribution travels.', to: '/campaigns/aayansh' },
     { title: 'Explore the cell', text: 'What the National Service Scheme is, our six wings, and how points work.', to: '/about' },
-    { title: 'Sign in', text: 'Your MMMUT account is your identity here. Your record begins with the first verified action.', to: '/login' },
+    { title: 'Sign in', text: 'Your Google account is your identity here. Your record begins with the first verified action.', to: '/login' },
   ],
 
   // Annual brochure — drop real page scans into client/public/images/brochure/

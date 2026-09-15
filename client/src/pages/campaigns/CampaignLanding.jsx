@@ -151,7 +151,7 @@ export default function CampaignLanding() {
               <h2 className="mt-2 font-display text-2xl font-bold text-ink sm:text-3xl">From your hands to theirs</h2>
               <div className="mt-6 grid gap-5 md:grid-cols-3">
                 {[
-                  { step: 'Register', text: 'Sign in with your MMMUT account and choose what you will contribute — items, funds, or your time.' },
+                  { step: 'Register', text: 'Sign in with your Google account and choose what you will contribute — items, funds, or your time.' },
                   { step: 'Collection', text: cfg.acceptsPhysical ? 'Request a hostel pickup at a slot that suits you, or drop items at the NSS office desk.' : 'Contributions are coordinated by the NSS team.' },
                   { step: 'Verification & recognition', text: 'The team verifies every contribution. You earn impact points and your contribution shows on your service record.' },
                 ].map((s, i) => (

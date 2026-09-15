@@ -2,12 +2,12 @@
 
 ## What this is
 
-The official digital platform for **NSS MMMUT** (Madan Mohan Malaviya University of Technology, Gorakhpur). It replaces the fragmented Google Forms + Sheets + Drive + WhatsApp workflow with a single product: public website → event directory → MMMUT-only Google login → student portal → verified impact points → campaign operations (AAYANSH first, then PARARTH, GOONJ, Social Internship).
+The official digital platform for **NSS MMMUT** (Madan Mohan Malaviya University of Technology, Gorakhpur). It replaces the fragmented Google Forms + Sheets + Drive + WhatsApp workflow with a single product: public website → event directory → Google login (open to any Google account) → student portal → verified impact points → campaign operations (AAYANSH first, then PARARTH, GOONJ, Social Internship).
 
 ## Non-negotiables
 
 - **MERN, single Express API, single React SPA.** No microservices, no Kubernetes, no extra infrastructure.
-- **Only `@mmmut.ac.in` Google accounts authenticate.** No passwords, no usernames. Roles (`student`, `volunteer`, `coordinator`, `admin`) are resolved **server-side only** — never trust the client.
+- **Any Google account can sign up.** No passwords, no usernames. There is deliberately **no domain allowlist** — the old `ALLOWED_EMAIL_DOMAIN` switch was removed because it silently rejected every non-`@mmmut.ac.in` Google account. Roles (`student`, `volunteer`, `coordinator`, `admin`) are resolved **server-side only** — never trust the client. `ADMIN_EMAILS` is the single source of truth for the `admin` role: being listed promotes you on login, being removed demotes you on your next login (`npm run sync-admins` applies it to an existing DB immediately).
 - **Points come from verified actions**, never from money donated. Point values live in the `point_rules` collection — never hardcode a point value.
 - **Payments** store transaction references only, never card data. Provider is pluggable (`mock` for dev, Razorpay for production).
 - **Every important state change writes an audit log** (`audit_logs` collection).

@@ -115,7 +115,7 @@ export default function About() {
             <div>
               <h2 className="font-display text-3xl font-medium">Ready to serve?</h2>
               <p className="mt-2 max-w-md text-sm leading-relaxed text-paper/60">
-                Sign in with your MMMUT account, contribute to AAYANSH, and start your verified record of service.
+                Sign in with your Google account, contribute to AAYANSH, and start your verified record of service.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">

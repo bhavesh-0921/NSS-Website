@@ -43,7 +43,7 @@ export default function Events() {
           <h1 className="mt-2 font-display text-4xl font-bold sm:text-5xl">Every NSS event, one place.</h1>
           <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-mauve">
             No more hunting through Instagram or WhatsApp for registration links. Discover what is happening, register with
-            your MMMUT account, and build your verified service record.
+            your Google account, and build your verified service record.
           </p>
         </div>
       </header>

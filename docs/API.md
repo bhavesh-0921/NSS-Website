@@ -6,8 +6,9 @@ Base URL: `http://localhost:4000/api` — all bodies are JSON. Authentication is
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/auth/config` | — | Public config: `{ googleClientId, devLoginEnabled, paymentProvider, domain }` |
-| POST | `/auth/google` | — | `{ credential }` (Google ID token). Verifies token + `@mmmut.ac.in` domain, upserts user, sets cookie |
+| GET | `/auth/config` | — | Public config: `{ appName, authMode, googleClientId, supabaseUrl, supabaseAnonKey, devLoginEnabled, paymentProvider }` |
+| POST | `/auth/google` | — | `{ credential }` (Google ID token). Verifies the token, accepts **any** Google account (no domain allowlist), upserts the user, sets the cookie. Role comes from `ADMIN_EMAILS` server-side |
+| POST | `/auth/supabase` | — | `{ accessToken }` (Supabase session). Verifies signature (HS256 secret or ES256/RS256 via JWKS) + issuer, then the same account policy as `/auth/google` |
 | POST | `/auth/dev` | — | Dev-only (`ENABLE_DEV_LOGIN=true`). `{ email, name?, studentId?, branch?, year? }` |
 | POST | `/auth/logout` | — | Clears cookie |
 | GET | `/auth/me` | user | Current safe user |
@@ -94,4 +95,4 @@ Base URL: `http://localhost:4000/api` — all bodies are JSON. Authentication is
 { "message": "Human-readable reason", "details": { /* zod flatten, when validation fails */ } }
 ```
 
-Status codes: 400 validation/state, 401 unauthenticated, 403 wrong domain/role/ownership, 404, 409 duplicate/capacity.
+Status codes: 400 validation/state, 401 unauthenticated, 403 wrong role/ownership, 404, 409 duplicate/capacity.

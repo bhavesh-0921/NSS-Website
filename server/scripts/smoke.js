@@ -1,14 +1,21 @@
 /**
- * End-to-end smoke tests against a RUNNING, SEEDED server.
+ * End-to-end smoke tests against a RUNNING server.
  * Usage:  npm run smoke        (from /server, with the API on :4000)
+ *
+ * Self-sufficient: the seed ships no demo data, so the suite creates the
+ * campaign + event it needs (as the admin) before exercising them.
  *
  * Covers the Phase-1 journeys: admin event creation, student login → event
  * registration → attendance verification → impact points → referrals →
  * leaderboard, the full AAYANSH physical / monetary / volunteer workflows,
- * and the security guards (wrong domain, duplicate registration,
+ * and the security guards (open sign-up policy, duplicate registration,
  * self-referral, unauthorized access).
  */
 const BASE = process.env.SMOKE_BASE || 'http://localhost:4000';
+
+// The email the suite expects to be an admin — must match ADMIN_EMAILS on the
+// server under test (overridable with SMOKE_ADMIN_EMAIL).
+const ADMIN_EMAIL = (process.env.SMOKE_ADMIN_EMAIL || '2025021122@mmmut.ac.in').toLowerCase();
 
 let failures = 0;
 function check(name, cond, extra = '') {
@@ -45,6 +52,7 @@ const s1 = new Session(); // student 1 (referrer)
 const s2 = new Session(); // student 2 (referred)
 const s3 = new Session(); // student 3 (aayansh)
 const sAdmin = new Session();
+const sGuest = new Session(); // non-MMMUT account (open sign-up policy)
 
 async function main() {
   console.log(`\n— smoke against ${BASE} —\n`);
@@ -61,11 +69,24 @@ async function main() {
   check('GET /api/stats → 200 with numbers', stats.status === 200 && typeof stats.data?.stats?.studentsEngaged === 'number');
 
   const campaigns = await s1.req('/api/campaigns');
-  check('GET /api/campaigns → has aayansh', campaigns.status === 200 && campaigns.data?.items?.some((c) => c.slug === 'aayansh'));
+  const hasAayansh = Boolean(campaigns.status === 200 && campaigns.data?.items?.some((c) => c.slug === 'aayansh'));
+  check('GET /api/campaigns → 200 with a list', campaigns.status === 200 && Array.isArray(campaigns.data?.items));
 
-  // ---- security guards ----
-  const badDomain = await s1.req('/api/auth/dev', { method: 'POST', body: { email: 'outsider@gmail.com', name: 'Outsider' } });
-  check('non-mmmut email rejected (403)', badDomain.status === 403);
+  // ---- sign-in policy (open sign-up) ----
+  // ANY Google account must be able to sign up — there is no domain allowlist.
+  // A plain @gmail.com account is the exact case the portal is opened for — it
+  // creates a student profile on first login and never a privileged role.
+  const openSignup = await sGuest.req('/api/auth/dev', { method: 'POST', body: { email: 'outsider@gmail.com', name: 'Outsider' } });
+  check(
+    'any Google account can sign up (non-MMMUT email accepted → 200)',
+    openSignup.status === 200 && openSignup.data?.user?.email === 'outsider@gmail.com',
+    JSON.stringify(openSignup.data)
+  );
+  check('non-MMMUT account gets the student role', openSignup.data?.user?.role === 'student');
+  const guestMe = await sGuest.req('/api/auth/me');
+  check('non-MMMUT session is usable (GET /api/auth/me → 200)', guestMe.status === 200);
+  const guestAdmin = await sGuest.req('/api/admin/overview');
+  check('non-MMMUT account cannot reach admin (403)', guestAdmin.status === 403);
 
   const anonStudent = await s1.req('/api/student/impact');
   check('anonymous student route → 401', anonStudent.status === 401);
@@ -83,9 +104,43 @@ async function main() {
   check('student blocked from admin (403)', s1Admin.status === 403);
 
   // ---- admin creates the event the students will register for ----
-  const adminLogin = await sAdmin.req('/api/auth/dev', { method: 'POST', body: { email: 'nss.admin@mmmut.ac.in', name: 'NSS Admin' } });
-  check('admin dev login → 200', adminLogin.status === 200);
-  check('admin role granted', adminLogin.data?.user?.role === 'admin');
+  const adminLogin = await sAdmin.req('/api/auth/dev', { method: 'POST', body: { email: ADMIN_EMAIL, name: 'NSS Admin' } });
+  check(`admin dev login → 200 (${ADMIN_EMAIL})`, adminLogin.status === 200, JSON.stringify(adminLogin.data));
+  check('ADMIN_EMAILS email gets the admin role', adminLogin.data?.user?.role === 'admin');
+
+  // ---- the campaign the AAYANSH flows need ----
+  // The seed intentionally ships no demo data, so provision the campaign here
+  // when the database is empty. Idempotent: an existing AAYANSH is untouched.
+  if (!hasAayansh) {
+    const now = Date.now();
+    const made = await sAdmin.req('/api/admin/campaigns', {
+      method: 'POST',
+      body: {
+        name: 'AAYANSH Smoke Campaign',
+        slug: 'aayansh',
+        tagline: 'Provisioned by the smoke suite',
+        description: 'Created automatically so the contribution pipelines can be verified end to end.',
+        cause: 'Smoke-test data — safe to delete.',
+        startDate: new Date(now - 86400000).toISOString(),
+        endDate: new Date(now + 30 * 86400000).toISOString(),
+        type: 'donation',
+        configuration: {
+          acceptsPhysical: true,
+          acceptsMonetary: true,
+          acceptsVolunteer: true,
+          itemTypes: ['Stationery Kits', 'Story Books', 'Blankets'],
+          suggestedAmounts: [251, 501, 1001],
+          minAmount: 10,
+          maxAmount: 100000,
+          pickupSlots: ['any', 'morning', 'evening'],
+          volunteerRoles: ['Sorting & Packing', 'Collection Desk'],
+        },
+      },
+    });
+    check('smoke provisioned the AAYANSH campaign', made.status === 201 && made.data?.campaign?.slug === 'aayansh', JSON.stringify(made.data));
+  } else {
+    check('AAYANSH campaign already present (not touched)', true);
+  }
 
   const start = new Date(Date.now() + 2 * 86400000);
   const end = new Date(Date.now() + 2 * 86400000 + 4 * 3600000);

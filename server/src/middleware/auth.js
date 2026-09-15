@@ -46,7 +46,10 @@ function signToken(user) {
 function setAuthCookie(res, token) {
   res.cookie(env.COOKIE_NAME, token, {
     httpOnly: true,
-    sameSite: 'lax',
+    // Production UI and API live on different domains (Vercel), so the cookie
+    // must be SameSite=None to be sent on cross-site requests. Dev (same-origin
+    // Vite proxy) uses Lax, which is the safer default.
+    sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
     secure: env.NODE_ENV === 'production',
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
@@ -54,7 +57,11 @@ function setAuthCookie(res, token) {
 }
 
 function clearAuthCookie(res) {
-  res.clearCookie(env.COOKIE_NAME, { path: '/' });
+  res.clearCookie(env.COOKIE_NAME, {
+    sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
+    secure: env.NODE_ENV === 'production',
+    path: '/',
+  });
 }
 
 module.exports = { attachUser, requireAuth, requireRole, signToken, setAuthCookie, clearAuthCookie };

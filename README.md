@@ -2,9 +2,9 @@
 
 The official digital platform for **NSS MMMUT** (Madan Mohan Malaviya University of Technology, Gorakhpur). It replaces the fragmented Google Forms + Sheets + Drive + WhatsApp workflow with one product:
 
-> discover events → register with your MMMUT account → participate → get verified → earn impact points → build a service record
+> discover events → register with your Google account → participate → get verified → earn impact points → build a service record
 
-**Phase 1 (this repository):** public website + event directory + MMMUT Google auth + student portal + verified impact/recognition system + the complete AAYANSH campaign workflow + the admin operations console that runs it. The campaign engine is generic — PARARTH and GOONJ are seeded instances of the same system, and the Social Internship module slots in later without a rebuild.
+**Phase 1 (this repository):** public website + event directory + Google auth (any Google account can sign up) + student portal + verified impact/recognition system + the complete AAYANSH campaign workflow + the admin operations console that runs it. The campaign engine is generic — PARARTH and GOONJ are seeded instances of the same system, and the Social Internship module slots in later without a rebuild.
 
 ---
 
@@ -29,11 +29,12 @@ On first boot the API starts an **in-memory MongoDB** (dev only) and auto-seeds 
 
 ### Demo accounts (dev login on `/login`)
 
+The seed creates **no demo users** — the dev login form creates whatever account you type. The role comes from the server-side `ADMIN_EMAILS` allowlist, so in dev only that email lands in the operations console:
+
 | Email | Role |
 |---|---|
-| `nss.admin@mmmut.ac.in` | **admin** (full operations console) |
-| `ananya@mmmut.ac.in` | coordinator |
-| `bhavesh@mmmut.ac.in` … etc | students (see `server/src/seed/seed.js`) |
+| `2025021122@mmmut.ac.in` | **admin** (full operations console) |
+| anything else | student |
 
 Dev login only exists while `ENABLE_DEV_LOGIN=true` (dev default). In production the server **refuses to start** with it enabled — sign-in is Google-only.
 
@@ -44,7 +45,7 @@ Dev login only exists while `ENABLE_DEV_LOGIN=true` (dev default). In production
 cd server && npm run smoke
 ```
 
-This runs 46 end-to-end checks: auth guards, event registration with referral rules, the full AAYANSH physical pickup → receive → verify pipeline, mock payment auto-verification, impact points, leaderboard, CSV exports and recognitions.
+This runs 50 end-to-end checks: the open sign-up policy, auth guards, event registration with referral rules, the full AAYANSH physical pickup → receive → verify pipeline, mock payment auto-verification, impact points, leaderboard, CSV exports and recognitions. The suite **provisions its own campaign and event**, so it passes against an empty database (no demo seed required).
 
 ---
 
@@ -64,6 +65,7 @@ The design language is official NSS branding: deep indigo `#342d6f` and signal o
 | root | `npm run build` | production build of the client |
 | root | `npm run seed` | reseed the database (`--fresh`) |
 | root | `npm run smoke` | end-to-end test suite (needs running API) |
+| server | `npm run sync-admins` | make `ADMIN_EMAILS` the admin source of truth in an existing DB (promote/demote) |
 | server | `npm run dev` / `start` | nodemon / plain node |
 | client | `npm run dev` / `build` / `preview` | Vite |
 
@@ -76,8 +78,7 @@ The design language is official NSS branding: deep indigo `#342d6f` and signal o
 | `USE_MEMORY_DB` | `true` = zero-setup in-memory Mongo (dev only) |
 | `MONGODB_URI` | local/Atlas connection string when `USE_MEMORY_DB=false` |
 | `JWT_SECRET` | **set a long random value in production** |
-| `ALLOWED_EMAIL_DOMAIN` | only `@mmmut.ac.in` accounts authenticate |
-| `ADMIN_EMAILS` | comma-separated emails promoted to admin on login |
+| `ADMIN_EMAILS` | comma-separated emails that get the **admin** role. Removing an email demotes that account on its next login — and `npm run sync-admins` applies it to an existing DB right away |
 | `GOOGLE_CLIENT_ID` | enables real Google Sign-In (see below) |
 | `ENABLE_DEV_LOGIN` | dev-only login route; **must be `false` in production** |
 | `PAYMENT_PROVIDER` | `mock` (dev) or `razorpay` |
@@ -87,7 +88,16 @@ The design language is official NSS branding: deep indigo `#342d6f` and signal o
 
 1. Google Cloud Console → APIs & Services → Credentials → **Create OAuth 2.0 Client ID** (Web application).
 2. Authorized JavaScript origin: `https://your-domain` (and `http://localhost:5173` for dev).
-3. Put the client ID in `server/.env` as `GOOGLE_CLIENT_ID` and restart. The login page automatically renders the official Google button; the server verifies each ID token against it and enforces the `@mmmut.ac.in` domain.
+3. Put the client ID in `server/.env` as `GOOGLE_CLIENT_ID` and restart. The login page automatically renders the official Google button; the server verifies each ID token against it and creates the profile on first login.
+4. **Any Google account can sign up** — there is no domain allowlist in the code (the old `ALLOWED_EMAIL_DOMAIN` switch is gone; if a hosting dashboard still defines it, the server logs `IGNORING legacy ALLOWED_EMAIL_DOMAIN=...` and carries on). Two Google-side settings can still block outside accounts, so check them if a `@gmail.com` user is refused:
+   - Google Cloud Console → **OAuth consent screen → User type = External** (an "Internal" consent screen only admits accounts from the MMMUT Workspace organisation).
+   - While the app is **unpublished / in "Testing"**, only the listed **test users** can sign in — publish it (or add the testers).
+   The server prints `sign-in is open: any Google account can sign up` on boot along with the admin allowlist it loaded.
+5. **Admins come only from `ADMIN_EMAILS`.** With `ADMIN_EMAILS=2025021122@mmmut.ac.in`, that account is the only admin; everyone else signs in as a student, and a former admin is demoted automatically on their next login. To enforce it on an existing database immediately:
+   ```bash
+   cd server && npm run sync-admins                       # uses ADMIN_EMAILS from .env
+   cd server && npm run sync-admins -- other@mmmut.ac.in  # or an explicit list
+   ```
 
 ## Payments (Razorpay)
 

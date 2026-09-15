@@ -8,7 +8,8 @@ const env = {
   JWT_SECRET: process.env.JWT_SECRET || 'dev-only-secret-change-me',
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
   COOKIE_NAME: 'nss_token',
-  ALLOWED_EMAIL_DOMAIN: (process.env.ALLOWED_EMAIL_DOMAIN || 'mmmut.ac.in').toLowerCase(),
+  // The single source of truth for who is an admin. Sign-in itself is open to
+  // every Google account (see the note below the AUTH_MODE block).
   ADMIN_EMAILS: (process.env.ADMIN_EMAILS || '')
     .split(',')
     .map((e) => e.trim().toLowerCase())
@@ -39,11 +40,27 @@ env.CLIENT_ORIGINS = CLIENT_ORIGINS.includes('*') ? ['*'] : CLIENT_ORIGINS;
 
 // Which sign-in the client should render. Prefer Supabase once configured
 // (free email OTP), otherwise Google, otherwise nothing (dev-only fallback).
-env.AUTH_MODE = env.SUPABASE_URL && env.SUPABASE_JWT_SECRET
+env.AUTH_MODE = env.SUPABASE_URL
   ? 'supabase'
   : env.GOOGLE_CLIENT_ID
     ? 'google'
     : '';
+
+// Sign-in is OPEN to every Google account — there is deliberately no domain
+// allowlist any more. The old ALLOWED_EMAIL_DOMAIN switch used to lock the
+// portal to @mmmut.ac.in and silently rejected every other Google account, so
+// it was removed from the code entirely. If a hosting dashboard still defines
+// it, say so out loud instead of letting a dead variable look like a mystery.
+const LEGACY_DOMAIN_VAR = String(process.env.ALLOWED_EMAIL_DOMAIN || '').trim();
+if (LEGACY_DOMAIN_VAR) {
+  console.warn(
+    `[config] IGNORING legacy ALLOWED_EMAIL_DOMAIN=${LEGACY_DOMAIN_VAR} — sign-in is open to any Google account. ` +
+      'Delete that variable from the hosting dashboard (Vercel → Settings → Environment Variables).'
+  );
+}
+console.log(
+  `[config] sign-in is open: any Google account can sign up. Admins (${env.ADMIN_EMAILS.join(', ') || 'none'}) come from ADMIN_EMAILS.`
+);
 
 if (env.NODE_ENV === 'production') {
   if (env.JWT_SECRET === 'dev-only-secret-change-me') {

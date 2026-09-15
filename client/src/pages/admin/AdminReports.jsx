@@ -126,7 +126,7 @@ export default function AdminReports() {
           <form onSubmit={saveStats} className="mt-5">
             <div className="grid gap-4 sm:grid-cols-2">
               {STAT_FIELDS.map((f) => (
-                <Field key={f.key} label={f.label} hint={`Live count: ${statsData.stats.computed[f.key] ?? 0}`}>
+                <Field key={f.key} label={f.label} hint={`Live count: ${statsData?.stats?.computed?.[f.key] ?? 0}`}>
                   <Input
                     type="number"
                     min="0"

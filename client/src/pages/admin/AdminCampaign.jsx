@@ -62,9 +62,12 @@ export default function AdminCampaign() {
     [slug, filters.type, filters.verification, filters.q]
   );
 
-  const stats = data?.stats;
+  const stats = data?.stats || {};
   const campaign = data?.campaign;
   const pickupSlots = campaign?.configuration?.pickupSlots || [];
+  const collectionQueue = data?.collectionQueue || [];
+  const scheduled = data?.scheduled || [];
+  const volunteerQueue = data?.volunteerQueue || [];
 
   const queueCount = data?.collectionQueue?.length || 0;
   const pendingVerify = useMemo(() => (contributions.data?.items || []).filter((c) => c.verificationStatus === 'pending').length, [contributions.data]);
@@ -84,9 +87,9 @@ export default function AdminCampaign() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="eyebrow">Campaign operations</p>
-          <h1 className="mt-1 font-display text-2xl font-bold text-ink sm:text-3xl">{campaign.name}</h1>
+          <h1 className="mt-1 font-display text-2xl font-bold text-ink sm:text-3xl">{campaign?.name || 'Campaign'}</h1>
           <p className="mt-1 text-sm text-mauve">
-            {campaign.tagline} · {new Date(campaign.startDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} – {new Date(campaign.endDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+            {campaign?.tagline} · {campaign?.startDate ? new Date(campaign.startDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''} – {campaign?.endDate ? new Date(campaign.endDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}
           </p>
         </div>
         <div className="flex gap-2">
@@ -113,7 +116,7 @@ export default function AdminCampaign() {
         {[
           { key: 'queue', label: `Collection queue (${queueCount})` },
           { key: 'all', label: `All contributions (${stats.contributions || contributions.data?.items?.length || 0})` },
-          { key: 'volunteers', label: `Volunteers (${data.volunteerQueue?.length || 0})` },
+          { key: 'volunteers', label: `Volunteers (${volunteerQueue.length})` },
         ].map((t) => (
           <button
             key={t.key}
@@ -132,31 +135,31 @@ export default function AdminCampaign() {
       {/* collection queue */}
       {tab === 'queue' && (
         <div className="space-y-3">
-          {data.collectionQueue.length === 0 && data.scheduled.length === 0 && (
+          {collectionQueue.length === 0 && scheduled.length === 0 && (
             <div className="card p-10 text-center text-sm text-mauve/70">No pickup requests right now.</div>
           )}
-          {data.collectionQueue.length > 0 && (
+          {collectionQueue.length > 0 && (
             <div className="card overflow-x-auto">
               <p className="border-b border-lavender/50 px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-mauve/70">
                 Awaiting schedule
               </p>
               <table className="w-full min-w-[820px] text-sm">
                 <tbody className="divide-y divide-lavender/50">
-                  {data.collectionQueue.map((c) => (
+                  {collectionQueue.map((c) => (
                     <ContributionRow key={c._id} c={c} pickupSlots={pickupSlots} onChanged={refreshAll} />
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-          {data.scheduled.length > 0 && (
+          {scheduled.length > 0 && (
             <div className="card overflow-x-auto">
               <p className="border-b border-lavender/50 px-5 py-3.5 text-[11px] font-bold uppercase tracking-wider text-mauve/70">
                 Scheduled pickups
               </p>
               <table className="w-full min-w-[820px] text-sm">
                 <tbody className="divide-y divide-lavender/50">
-                  {data.scheduled.filter((c) => c.verificationStatus === 'pending').map((c) => (
+                  {scheduled.filter((c) => c.verificationStatus === 'pending').map((c) => (
                     <ContributionRow key={c._id} c={c} pickupSlots={pickupSlots} onChanged={refreshAll} />
                   ))}
                 </tbody>
@@ -169,12 +172,12 @@ export default function AdminCampaign() {
       {/* volunteers */}
       {tab === 'volunteers' && (
         <div className="card overflow-x-auto">
-          {data.volunteerQueue.length === 0 ? (
+          {volunteerQueue.length === 0 ? (
             <p className="p-10 text-center text-sm text-mauve/70">No volunteer sign-ups pending verification.</p>
           ) : (
             <table className="w-full min-w-[820px] text-sm">
               <tbody className="divide-y divide-lavender/50">
-                {data.volunteerQueue.map((c) => (
+                {volunteerQueue.map((c) => (
                   <ContributionRow key={c._id} c={c} pickupSlots={[]} onChanged={refreshAll} />
                 ))}
               </tbody>
@@ -211,7 +214,7 @@ export default function AdminCampaign() {
             <LoadingState label="Loading contributions…" />
           ) : contributions.error ? (
             <ErrorState error={contributions.error} onRetry={contributions.refetch} />
-          ) : contributions.data.items.length === 0 ? (
+          ) : (contributions.data?.items || []).length === 0 ? (
             <div className="card p-10 text-center text-sm text-mauve/70">No contributions match these filters.</div>
           ) : (
             <div className="card overflow-x-auto">
@@ -227,7 +230,7 @@ export default function AdminCampaign() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-lavender/50">
-                  {contributions.data.items.map((c) => (
+                  {(contributions.data?.items || []).map((c) => (
                     <ContributionRow key={c._id} c={c} pickupSlots={pickupSlots} onChanged={refreshAll} />
                   ))}
                 </tbody>

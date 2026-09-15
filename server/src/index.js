@@ -5,7 +5,7 @@ const { seedIfEmpty } = require('./seed/seed');
 
 (async () => {
   await connectDB();
-  await seedIfEmpty(); // seeds demo data on first boot (in-memory dev DB)
+  await seedIfEmpty(); // ensures point rules exist (never creates demo data)
   app.listen(env.PORT, () => {
     console.log(`[api] NSS MMMUT API listening on http://localhost:${env.PORT}`);
   });
