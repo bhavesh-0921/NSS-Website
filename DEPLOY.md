@@ -8,9 +8,16 @@ defaults to `/api`).
 
 ## One-time (Vercel dashboard, ~10 minutes)
 
-1. **Rename the project**: Vercel → project **`nss-new-build`** → Settings →
-   General → *Project Name* → **`mmmutnss`**. The site then serves at
-   `https://mmmutnss.vercel.app`.
+1. **Project + production domain.** The Vercel project is **`mmmutnss`**
+   (`.vercel/project.json` holds the link, so CLI deploys always go to it) and
+   `https://mmmutnss.vercel.app` is a **verified production domain of that
+   project**. Because the domain belongs to the project, every `vercel --prod`
+   republishes it automatically — there is no manual `vercel alias set` step
+   afterwards, and there should not be: a manual alias pins a hostname to one
+   specific deployment, so the site would silently go stale on the next deploy.
+   (The project also carries a secondary domain, `nssmmmut-eight.vercel.app`,
+   which tracks production identically. `mmmutnss.vercel.app` is the one to
+   share.)
 2. **Environment variables** (Settings → Environment Variables, Production):
    - `MONGODB_URI` — the Atlas connection string (same one `sample-api` uses)
    - `JWT_SECRET` — long random string
@@ -18,9 +25,9 @@ defaults to `/api`).
    - `GOOGLE_CLIENT_ID` / `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_JWT_SECRET` — copy from `sample-api`
    - `CLIENT_ORIGIN=https://mmmutnss.vercel.app,http://localhost:5173`
    - `ENABLE_DEV_LOGIN=false`, `NODE_ENV=production`
-3. **Deploy**: from the repo root run `vercel login`, then `vercel --prod`
-   (links to the `mmmutnss` project via the existing `.vercel/` link), **or**
-   connect the GitHub repo + branch `new-build` in Settings → Git so every
+3. **Deploy**: from the repo root run `vercel --prod --yes` (the repo is linked
+   to the `mmmutnss` project via `.vercel/`, so it needs no scope flag), **or**
+   connect the GitHub repo + branch `bhaveshs-work` in Settings → Git so every
    push deploys automatically. Never deploy from `main` — it is not the
    working branch.
 4. **Old projects**: after `mmmutnss` is verified, delete `sample-ui` and
