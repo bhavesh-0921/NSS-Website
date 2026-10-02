@@ -1,21 +1,41 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import Button from '../ui/Button';
 
 const AUTOPLAY_MS = 8000;
 
 /**
- * Split hero: deep-indigo panel (kicker, headline, CTAs, slide index)
- * beside a full-height photograph that plays a slow Ken Burns zoom-out.
- * Slides come from live site content (Admin → Site Content) with the
- * bundled defaults as fallback.
+ * Split hero: a copy panel (kicker, headline, CTAs, slide index) beside a
+ * full-height photograph running a slow Ken Burns zoom-out.
+ *
+ * The panel is themed per slide. The FIRST slide opens on white — indigo
+ * type, an airy clean panel — so the first thing a visitor meets is light
+ * rather than a heavy dark block. Later slides use the deep-indigo panel,
+ * which is where the brand lands hardest. An explicit `slide.theme` saved in
+ * Admin → Site Content always wins over the positional default.
+ *
+ * Motion: both the Ken Burns zoom and the autoplay timer stand down when the
+ * visitor has asked for reduced motion.
  */
 export default function HeroCarousel() {
   const site = useSite();
-  const slides = site.heroSlides?.length ? site.heroSlides : [{ image: '/images/hero-welcome.jpg', kicker: site.name, title: site.tagline }];
+  const slides = site.heroSlides?.length
+    ? site.heroSlides
+    : [{ image: '/images/hero-welcome.jpg', kicker: site.name, title: site.tagline }];
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const [loaded, setLoaded] = useState({});
   const touchStartX = useRef(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const apply = () => setReduceMotion(mq.matches);
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, []);
 
   const go = useCallback(
     (dir) => setIndex((i) => (i + dir + slides.length) % slides.length),
@@ -23,11 +43,12 @@ export default function HeroCarousel() {
   );
 
   useEffect(() => {
-    if (paused) return undefined;
+    if (paused || reduceMotion || slides.length < 2) return undefined;
     const t = setInterval(() => go(1), AUTOPLAY_MS);
     return () => clearInterval(t);
-  }, [paused, go]);
+  }, [paused, reduceMotion, go, slides.length]);
 
+  // warm every frame up front so a crossfade never lands on a blank panel
   useEffect(() => {
     slides.forEach((s) => {
       const img = new Image();
@@ -36,12 +57,18 @@ export default function HeroCarousel() {
   }, [slides]);
 
   const slide = slides[index];
+  const light = (slide.theme || (index === 0 ? 'light' : 'dark')) === 'light';
+  const markLoaded = (src) => setLoaded((m) => (m[src] ? m : { ...m, [src]: true }));
 
   return (
     <section
-      className="grid min-h-[620px] w-full overflow-hidden bg-indigo lg:grid-cols-2 lg:min-h-[calc(100vh-68px)]"
+      className={`grid w-full overflow-hidden border-b transition-colors duration-700 lg:grid-cols-2 ${
+        light ? 'border-ink/10 bg-white' : 'border-transparent bg-indigo'
+      }`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
       onTouchStart={(e) => {
         touchStartX.current = e.touches[0].clientX;
       }}
@@ -52,33 +79,44 @@ export default function HeroCarousel() {
         touchStartX.current = null;
       }}
       aria-roledescription="carousel"
-      aria-label="NSS MMMUT"
+      aria-label="NSS MMMUT highlights"
     >
       {/* copy panel */}
-      <div className="relative order-2 flex flex-col justify-between p-6 pb-10 sm:p-10 lg:order-1 lg:min-h-[560px] lg:p-14">
-        {/* subtle brand geometry */}
-        <span aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full border-[28px] border-indigo-600/60" />
-        <span aria-hidden="true" className="pointer-events-none absolute bottom-16 -left-20 h-40 w-40 rounded-full bg-accent/10" />
-
-        <div className="relative">
-          <p className="flex items-center gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.35em] text-lavender sm:text-[11px]">
+      <div
+        className={`order-2 flex flex-col justify-between p-6 pb-9 sm:p-10 lg:order-1 lg:p-14 ${
+          light ? '' : 'text-paper'
+        }`}
+      >
+        {/* keyed so every slide change reads as a beat, never a hard swap */}
+        <div key={index} className="animate-slide-copy">
+          <p
+            className={`flex items-center gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.35em] sm:text-[11px] ${
+              light ? 'text-mauve' : 'text-lavender'
+            }`}
+          >
             <span aria-hidden="true" className="inline-block h-[7px] w-[7px] rounded-full bg-accent" />
             {slide.kicker}
           </p>
-          <h1 className="mt-6 max-w-xl font-display text-[2.5rem] font-bold leading-[1.04] text-paper sm:text-6xl">
+          <h1
+            className={`mt-5 font-display text-[2.15rem] font-bold leading-[1.06] tracking-[-0.01em] sm:text-[3rem] lg:text-[3.3rem] ${
+              light ? 'text-indigo' : 'text-paper'
+            }`}
+          >
             {slide.title}
           </h1>
           {slide.description && (
-            <p className="mt-6 max-w-md text-[15px] leading-relaxed text-lavender">{slide.description}</p>
+            <p className={`mt-5 max-w-md text-[15px] leading-relaxed ${light ? 'text-mauve' : 'text-lavender'}`}>
+              {slide.description}
+            </p>
           )}
-          <div className="mt-9 flex flex-wrap items-center gap-3">
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             {slide.primary && (
               <Button to={slide.primary.to} variant="cta" size="lg">
                 {slide.primary.label}
               </Button>
             )}
             {slide.secondary && slide.secondary.to && (
-              <Button to={slide.secondary.to} variant="outline-light" size="lg">
+              <Button to={slide.secondary.to} variant={light ? 'outline' : 'outline-light'} size="lg">
                 {slide.secondary.label}
               </Button>
             )}
@@ -86,59 +124,106 @@ export default function HeroCarousel() {
         </div>
 
         {/* slide index + controls */}
-        <div className="relative mt-12 flex items-center justify-between border-t border-paper/15 pt-5">
-          <p className="font-mono text-[11px] tracking-[0.3em] text-paper/50">
+        <div
+          className={`mt-10 flex items-center justify-between gap-4 border-t pt-5 ${
+            light ? 'border-ink/10' : 'border-paper/15'
+          }`}
+        >
+          <p className={`font-mono text-[11px] tracking-[0.3em] tnum ${light ? 'text-ink/45' : 'text-paper/50'}`}>
             {String(index + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
           </p>
-          <div className="flex items-center gap-2">
-            {slides.map((s, i) => (
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5" role="tablist" aria-label="Choose slide">
+              {slides.map((s, i) => (
+                <button
+                  key={`${s.image}-${i}`}
+                  onClick={() => setIndex(i)}
+                  role="tab"
+                  aria-selected={i === index}
+                  aria-label={`Slide ${i + 1}`}
+                  className="grid h-6 place-items-center px-0.5"
+                >
+                  <span
+                    className={`block h-[2px] w-7 transition-colors sm:w-9 ${
+                      i === index
+                        ? 'bg-accent'
+                        : light
+                          ? 'bg-ink/20 hover:bg-ink/45'
+                          : 'bg-paper/25 hover:bg-paper/60'
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1.5">
               <button
-                key={s.image}
-                onClick={() => setIndex(i)}
-                aria-label={`Slide ${i + 1}`}
-                aria-current={i === index}
-                className={`h-[2px] w-8 transition-colors ${i === index ? 'bg-accent' : 'bg-paper/25 hover:bg-paper/60'}`}
-              />
-            ))}
-            <button
-              onClick={() => go(-1)}
-              aria-label="Previous slide"
-              className="ml-4 grid h-10 w-10 place-items-center rounded-md border border-paper/30 font-mono text-paper transition hover:bg-paper hover:text-indigo"
-            >
-              ←
-            </button>
-            <button
-              onClick={() => go(1)}
-              aria-label="Next slide"
-              className="grid h-10 w-10 place-items-center rounded-md border border-paper/30 font-mono text-paper transition hover:bg-paper hover:text-indigo"
-            >
-              →
-            </button>
+                onClick={() => go(-1)}
+                aria-label="Previous slide"
+                className={`grid h-10 w-10 place-items-center rounded border transition-colors ${
+                  light
+                    ? 'border-ink/20 text-indigo hover:border-indigo hover:bg-indigo hover:text-white'
+                    : 'border-paper/30 text-paper hover:border-paper hover:bg-paper hover:text-indigo'
+                }`}
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => go(1)}
+                aria-label="Next slide"
+                className={`grid h-10 w-10 place-items-center rounded border transition-colors ${
+                  light
+                    ? 'border-ink/20 text-indigo hover:border-indigo hover:bg-indigo hover:text-white'
+                    : 'border-paper/30 text-paper hover:border-paper hover:bg-paper hover:text-indigo'
+                }`}
+              >
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
       {/* photograph panel — Ken Burns zoom-out on the active slide */}
-      <div className="relative order-1 min-h-[46vh] overflow-hidden bg-indigo-900 lg:order-2 lg:min-h-0">
+      <div
+        className={`relative order-1 aspect-[4/3] overflow-hidden sm:aspect-[16/10] lg:order-2 lg:aspect-auto lg:h-full lg:min-h-[560px] ${
+          light ? 'bg-indigo-50' : 'bg-indigo-900'
+        }`}
+      >
         {slides.map((s, i) => (
           <div
-            key={s.image}
+            key={`${s.image}-${i}`}
             className={`absolute inset-0 transition-opacity duration-[1400ms] ease-out ${
               i === index ? 'opacity-100' : 'pointer-events-none opacity-0'
             }`}
             aria-hidden={i !== index}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${slides.length}`}
           >
             <img
-              key={i === index ? `active-${index}` : s.image}
               src={s.image}
               alt=""
               loading={i === 0 ? 'eager' : 'lazy'}
-              onLoad={(e) => e.target.classList.add('img-loaded')}
-              className={`fade-img h-full w-full object-cover ${i === index ? 'animate-kenburns' : ''}`}
+              fetchPriority={i === 0 ? 'high' : 'auto'}
+              decoding="async"
+              onLoad={() => markLoaded(s.image)}
+              className={`h-full w-full object-cover transition-opacity duration-700 ${
+                loaded[s.image] ? 'opacity-100' : 'opacity-0'
+              } ${i === index && !reduceMotion ? 'animate-kenburns' : ''}`}
             />
           </div>
         ))}
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-indigo-900/45 via-transparent to-transparent lg:bg-gradient-to-r lg:from-indigo lg:via-indigo/10 lg:to-transparent" />
+        {/* the scrim only bridges the gap where the photograph meets the copy
+            panel, so the photograph keeps its own contrast instead of being
+            washed into one flat block */}
+        <div
+          aria-hidden="true"
+          className={`absolute inset-0 transition-opacity duration-700 ${
+            light
+              ? 'bg-gradient-to-t from-ink-900/20 via-transparent to-transparent lg:bg-gradient-to-r lg:from-white/30 lg:via-transparent lg:to-transparent'
+              : 'bg-gradient-to-t from-indigo-900/45 via-transparent to-transparent lg:bg-gradient-to-r lg:from-indigo lg:via-indigo/10 lg:to-transparent'
+          }`}
+        />
       </div>
     </section>
   );

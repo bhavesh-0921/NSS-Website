@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Loader2, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Loader2, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import useApi from '../../hooks/useApi';
 import { adminApi } from '../../api/endpoints';
 import { useSite } from '../../context/SiteContext';
+import { HOMEPAGE_STATS } from '../../content/stats';
 import Button from '../../components/ui/Button';
 import ImageUploadField from '../../components/ui/ImageUploadField';
-import { Field, Input, Textarea } from '../../components/ui/Form';
+import { Field, Input, Select, Textarea } from '../../components/ui/Form';
 import { ErrorState } from '../../components/ui/States';
 /**
  * Admin → Site Content. Edits everything on the public site that used to
- * live in code: the hero slides (photo + copy + buttons), the About section
- * photo, the YouTube video block, contact/socials and the Get Involved rows.
+ * live in code: the homepage numbers, the hero slides (photo + copy + buttons
+ * + panel style), the About section photo, the YouTube video block,
+ * contact/socials and the Get Involved rows.
  * Saves go live immediately for every visitor — no redeploy.
  */
 export default function AdminSiteContent() {
@@ -53,6 +56,42 @@ export default function AdminSiteContent() {
   if (loadError) return <ErrorState error={loadError} />;
   if (!form) return <p className="font-mono text-xs uppercase tracking-widest text-mauve">Loading site content…</p>;
 
+  // Homepage numbers live in their own Setting (`stats`) and save through a
+  // separate endpoint, so they keep their own busy/message state.
+  const { data: statsData, loading: statsLoading, error: statsError, refetch: refetchStats } = useApi(
+    () => adminApi.stats(),
+    []
+  );
+  const [numbers, setNumbers] = useState({});
+  const [numbersBusy, setNumbersBusy] = useState(false);
+  const [numbersMsg, setNumbersMsg] = useState(null);
+
+  useEffect(() => {
+    if (!statsData?.stats) return;
+    const next = {};
+    for (const f of HOMEPAGE_STATS) next[f.key] = statsData.stats[f.key] ?? '';
+    setNumbers(next);
+  }, [statsData]);
+
+  async function saveNumbers() {
+    setNumbersBusy(true);
+    setNumbersMsg(null);
+    try {
+      const payload = {};
+      for (const f of HOMEPAGE_STATS) {
+        const raw = numbers[f.key];
+        payload[f.key] = raw === '' || raw === undefined || raw === null ? null : Number(raw);
+      }
+      await adminApi.updateStats(payload);
+      setNumbersMsg('Saved — the homepage band is showing these figures.');
+      refetchStats();
+    } catch (err) {
+      setNumbersMsg(err.message || 'Could not save the numbers.');
+    } finally {
+      setNumbersBusy(false);
+    }
+  }
+
   const set = (patch) => {
     setForm((f) => ({ ...f, ...patch }));
     setSaved(false);
@@ -95,7 +134,65 @@ export default function AdminSiteContent() {
         </Button>
       </div>
 
-      <h2 className="mt-10 font-display text-lg font-bold text-ink">Hero slides ({form.heroSlides.length})</h2>
+      {/* homepage numbers — the "Impact, in numbers" band */}
+      <h2 className="mt-12 font-display text-lg font-bold text-ink">Homepage numbers</h2>
+      <p className="mt-1 max-w-2xl text-sm leading-relaxed text-mauve">
+        The four figures in the homepage <span className="font-semibold text-ink">“Impact, in numbers”</span> band.
+        Leave a field empty to let it follow the live database count — or type a number to pin a figure the core
+        team has verified.
+      </p>
+      <div className="mt-4 rounded-xl border border-lavender/60 bg-white p-6 shadow-card">
+        {statsLoading && (
+          <p className="font-mono text-[11px] uppercase tracking-widest text-mauve">Loading live counts…</p>
+        )}
+        {statsError && <ErrorState error={statsError} onRetry={refetchStats} />}
+        {!statsLoading && !statsError && (
+          <>
+            <div className="grid gap-5 sm:grid-cols-2">
+              {HOMEPAGE_STATS.map((f) => (
+                <Field
+                  key={f.key}
+                  label={f.label}
+                  hint={`${f.hint} Live count: ${statsData?.stats?.computed?.[f.key] ?? 0}`}
+                >
+                  <div className="flex gap-2">
+                    <Input
+                      type="number"
+                      min="0"
+                      value={numbers[f.key] ?? ''}
+                      onChange={(e) => {
+                        setNumbers({ ...numbers, [f.key]: e.target.value });
+                        setNumbersMsg(null);
+                      }}
+                      placeholder="Leave empty to follow the live count"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNumbers({ ...numbers, [f.key]: '' });
+                        setNumbersMsg(null);
+                      }}
+                      title="Clear — follow the live count"
+                      aria-label={`Clear the ${f.label} figure`}
+                      className="grid shrink-0 place-items-center rounded border border-lavender px-3 text-mauve transition-colors hover:border-indigo hover:text-indigo"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                    </button>
+                  </div>
+                </Field>
+              ))}
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-lavender/50 pt-5">
+              <Button type="button" onClick={saveNumbers} disabled={numbersBusy}>
+                {numbersBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save numbers'}
+              </Button>
+              {numbersMsg && <p className="text-xs font-semibold text-emerald-600">{numbersMsg}</p>}
+            </div>
+          </>
+        )}
+      </div>
+
+      <h2 className="mt-12 font-display text-lg font-bold text-ink">Hero slides ({form.heroSlides.length})</h2>
       {form.heroSlides.map((s, i) => (
         <div key={i} className="mt-4 rounded-3xl border border-lavender/60 bg-white p-6 shadow-card">
           <div className="flex items-center justify-between">
@@ -115,6 +212,12 @@ export default function AdminSiteContent() {
           </div>
           <div className="mt-4 grid gap-5">
             <ImageUploadField label="Photo" value={s.image} onChange={(url) => setSlide(i, { image: url })} hint="Wide photos look best (16:9 or wider)." />
+            <Field label="Panel style" hint="The first slide always opens light; override any slide here.">
+              <Select value={s.theme || (i === 0 ? 'light' : 'dark')} onChange={(e) => setSlide(i, { theme: e.target.value })}>
+                <option value="light">Light — white panel, indigo type</option>
+                <option value="dark">Deep — indigo panel, white type</option>
+              </Select>
+            </Field>
             <Field label="Kicker (small line above the title)">
               <Input value={s.kicker} onChange={(e) => setSlide(i, { kicker: e.target.value })} />
             </Field>
@@ -129,7 +232,7 @@ export default function AdminSiteContent() {
                 <Input value={s.primary?.label || ''} onChange={(e) => setSlide(i, { primary: { ...(s.primary || { to: '/' }), label: e.target.value } })} />
               </Field>
               <Field label="Primary button link">
-                <Input value={s.primary?.to || ''} onChange={(e) => setSlide(i, { primary: { ...(s.primary || { label: 'Open' }), to: e.target.value } })} placeholder="/campaigns/aayansh" />
+                <Input value={s.primary?.to || ''} onChange={(e) => setSlide(i, { primary: { ...(s.primary || { label: 'Open' }), to: e.target.value } })} placeholder="/events" />
               </Field>
             </div>
           </div>

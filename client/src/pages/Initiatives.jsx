@@ -18,8 +18,7 @@ export default function Initiatives() {
           </h1>
           <p className="mt-4 text-[15px] leading-[1.85] text-ink/65">
             Every NSS campaign runs end-to-end on this platform — the same engine powers registrations,
-            contributions, collections, verification and reporting. AAYANSH 2026 is live now; PARARTH and
-            GOONJ return on the same engine later in the year.
+            contributions, collections, verification and reporting.
           </p>
         </div>
       </header>

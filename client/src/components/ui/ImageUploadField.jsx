@@ -99,7 +99,7 @@ export default function ImageUploadField({ label = 'Photo', value, onChange, hin
           {hint && !error && !progress && <p className="mt-2 text-xs text-mauve">{hint}</p>}
           {value && (
             <input
-              className="mt-2 w-full rounded-[3px] border border-lavender bg-white px-3 py-2 font-mono text-[11px] text-mauve"
+              className="mt-2 w-full rounded border border-lavender bg-white px-3 py-2 font-mono text-[11px] text-mauve"
               value={value}
               onChange={(e) => onChange(e.target.value)}
               aria-label="Image URL"

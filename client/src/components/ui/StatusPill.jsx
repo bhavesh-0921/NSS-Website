@@ -25,7 +25,7 @@ export default function StatusPill({ status, label, className = '' }) {
   const cfg = MAP[status] || { label: label || status, cls: 'bg-ink-50 text-ink/60 border-ink/15' };
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-[2px] border px-2 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] ${cfg.cls} ${className}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border px-2 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] ${cfg.cls} ${className}`}
     >
       {cfg.label}
     </span>

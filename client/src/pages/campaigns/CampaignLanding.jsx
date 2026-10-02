@@ -10,8 +10,8 @@ import { LoadingState, ErrorState, EmptyState } from '../../components/ui/States
 import { dateRange, inr } from '../../lib/format';
 
 /**
- * Campaign landing page — works for AAYANSH (active donation drive),
- * PARARTH (upcoming) and GOONJ (event series) via campaign configuration.
+ * Campaign landing page — works for a live donation drive, an upcoming
+ * campaign and an event-series alike, purely from campaign configuration.
  */
 export default function CampaignLanding() {
   const { slug } = useParams();
@@ -20,6 +20,23 @@ export default function CampaignLanding() {
 
   if (loading) return <LoadingState label="Loading campaign…" />;
   if (error) {
+    // A campaign that has finished or moved should read as "not open", never
+    // as a crash — stale links are the common case, outages are the rare one.
+    if (error.status === 404) {
+      return (
+        <div className="container-page py-20">
+          <EmptyState
+            title="This campaign isn’t open right now"
+            text="It may have finished, or moved. Everything the cell is currently running lives in the event directory."
+            action={
+              <Button to="/events" size="lg">
+                Explore events
+              </Button>
+            }
+          />
+        </div>
+      );
+    }
     return (
       <div className="container-page py-16">
         <ErrorState error={error} onRetry={refetch} />
@@ -142,7 +159,7 @@ export default function CampaignLanding() {
               </div>
               <p className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-700">
                 Team registrations, submissions and judging open closer to the festival. This page will switch to the
-                registration flow automatically — the same engine that runs AAYANSH.
+                registration flow automatically.
               </p>
             </section>
           ) : (
@@ -203,7 +220,7 @@ export default function CampaignLanding() {
                       </h3>
                       <ul className="mt-3 flex flex-wrap gap-2">
                         {cfg.pickupSlots.map((s) => (
-                          <li key={s} className="rounded-[3px] bg-ink-50 px-3 py-1.5 text-xs font-semibold text-ink/70">
+                          <li key={s} className="rounded bg-ink-50 px-3 py-1.5 text-xs font-semibold text-ink/70">
                             {s}
                           </li>
                         ))}

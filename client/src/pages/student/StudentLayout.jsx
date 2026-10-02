@@ -14,7 +14,7 @@ export default function StudentLayout() {
     <div className="bg-paper">
       <div className="border-b border-lavender/50 bg-white">
         <div className="container-page">
-          <nav className="flex gap-1 overflow-x-auto py-3 [scrollbar-width:none]" aria-label="Student portal">
+          <nav className="no-scrollbar flex gap-1 overflow-x-auto py-3" aria-label="Student portal">
             {TABS.map((t) => (
               <NavLink
                 key={t.to}

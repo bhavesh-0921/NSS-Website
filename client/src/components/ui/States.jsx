@@ -14,7 +14,7 @@ export function LoadingState({ label = 'Loading…', className = '' }) {
 }
 
 export function Skeleton({ className = '' }) {
-  return <div className={`animate-pulse rounded-xl bg-lavender/40/70 ${className}`} />;
+  return <div className={`animate-pulse rounded bg-lavender/40 ${className}`} />;
 }
 
 export function ErrorState({ error, onRetry, className = '' }) {
@@ -25,7 +25,7 @@ export function ErrorState({ error, onRetry, className = '' }) {
       {onRetry && (
         <button
           onClick={onRetry}
-          className="mt-1 rounded-full bg-red-600 px-5 py-2 text-xs font-semibold text-white hover:bg-red-700"
+          className="mt-1 rounded bg-red-600 px-5 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-white transition-colors hover:bg-red-700"
         >
           Try again
         </button>

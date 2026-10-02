@@ -10,9 +10,15 @@
     @apply bg-paper font-sans text-mauve antialiased;
     /* nothing should ever push the page wider than the phone screen */
     overflow-x: clip;
+    /* taps shouldn't flash a grey box over an editorial layout */
+    -webkit-tap-highlight-color: transparent;
   }
   h1, h2, h3, h4 {
     @apply text-indigo;
+  }
+  /* display headings read better with deliberate line breaks */
+  h1, h2 {
+    text-wrap: balance;
   }
   /* headings inherit inside dark brand panels */
   .bg-indigo :is(h1, h2, h3, h4),
@@ -21,6 +27,10 @@
   .bg-ink-900 :is(h1, h2, h3, h4) {
     color: inherit;
   }
+  /* anchored sections must clear the sticky 68px navbar */
+  :where(section, div)[id] {
+    scroll-margin-top: 84px;
+  }
   ::selection {
     @apply bg-indigo text-white;
   }
@@ -28,6 +38,25 @@
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid #d24b25;
     outline-offset: 2px;
+  }
+  /*
+   * One global motion kill-switch. Components check this individually where
+   * they animate from JS; this covers everything driven by CSS (the hero's
+   * Ken Burns zoom, marquee-ish loops, pulses).
+   */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      animation-delay: 0ms !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
@@ -40,13 +69,27 @@
     @apply font-mono text-[11px] font-medium uppercase tracking-[0.3em] text-accent-600;
   }
   .input {
-    @apply w-full rounded-[2px] border border-lavender/60 bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-mauve/50 focus:border-indigo focus:ring-2 focus:ring-indigo/15 disabled:cursor-not-allowed disabled:bg-ink-50;
+    @apply w-full rounded border border-lavender/60 bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-mauve/50 focus:border-indigo focus:ring-2 focus:ring-indigo/15 disabled:cursor-not-allowed disabled:bg-ink-50;
   }
   .label {
     @apply mb-1.5 block font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-mauve;
   }
+  /* flat card: hairline border, barely-there lift so edges read on paper */
   .card {
-    @apply rounded-[3px] border border-lavender/50 bg-white;
+    @apply rounded border border-lavender/50 bg-white shadow-card;
+  }
+  /* display numerals should not reflow while they count up */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+  /* horizontal admin rails scroll without a visible scrollbar */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
   /* light sweep across filled buttons on hover */
   .btn-sweep {

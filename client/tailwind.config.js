@@ -37,17 +37,27 @@ export default {
         sans: ['"Instrument Sans"', 'system-ui', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
       },
+      // ONE rectilinear radius for the whole system. Editorial = crisp edges:
+      // hairlines and type carry the hierarchy, not soft corners. `full` stays
+      // available for genuinely round things (avatars, pills, play buttons).
       borderRadius: {
+        sm: '2px',
+        DEFAULT: '3px',
+        md: '3px',
         lg: '3px',
         xl: '3px',
-        '2xl': '3px',
+        '2xl': '4px',
         '3xl': '4px',
+        full: '9999px',
       },
       boxShadow: {
-        card: 'none',
+        // Cards sit flat on the page and rely on hairline borders; the shadow
+        // only lifts them a hair off the paper so edges read on light bg.
+        card: '0 1px 1px rgba(34, 30, 78, 0.04), 0 1px 2px rgba(34, 30, 78, 0.05)',
         chip: 'none',
         lift: '0 14px 34px -18px rgba(34, 30, 78, 0.35)',
         pop: '0 24px 60px -30px rgba(34, 30, 78, 0.4)',
+        inset: 'inset 0 0 0 1px rgba(250, 249, 250, 0.12)',
       },
       keyframes: {
         kenburns: {
@@ -58,9 +68,16 @@ export default {
           '0%': { opacity: '0', transform: 'translateY(10px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
+        // hero copy changes get their own beat: a short lift + fade, never a
+        // hard swap, so paging feels authored rather than glitchy
+        slidecopy: {
+          '0%': { opacity: '0', transform: 'translateY(16px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
       },
       animation: {
         'fade-up': 'fadeup 0.7s ease-out both',
+        'slide-copy': 'slidecopy 0.6s cubic-bezier(0.22, 1, 0.36, 1) both',
         kenburns: 'kenburns 11s ease-out forwards',
         'kenburns-slow': 'kenburns 18s ease-out forwards',
       },

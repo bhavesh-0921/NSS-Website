@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { CalendarRange, FileDown, FolderHeart, Image, LayoutDashboard, Megaphone, PackageSearch, PanelsTopLeft, ShieldCheck, Trophy, Users } from 'lucide-react';
+import { CalendarRange, FileDown, Image, LayoutDashboard, Megaphone, PackageSearch, PanelsTopLeft, ShieldCheck, Trophy, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const NAV = [
@@ -8,7 +8,6 @@ const NAV = [
   { to: '/admin/media', label: 'Photos & Gallery', icon: Image },
   { to: '/admin/events', label: 'Events', icon: CalendarRange },
   { to: '/admin/campaigns', label: 'Campaigns', icon: Megaphone },
-  { to: '/admin/campaigns/aayansh', label: 'AAYANSH', icon: FolderHeart, end: true },
   { to: '/admin/contributions', label: 'Contributions', icon: PackageSearch },
   { to: '/admin/impact', label: 'Impact & Recognition', icon: Trophy },
   { to: '/admin/students', label: 'Students', icon: Users },
@@ -31,7 +30,7 @@ export default function AdminLayout() {
             </div>
           </div>
         </div>
-        <nav className="container-page flex gap-1 overflow-x-auto pb-3 [scrollbar-width:none]" aria-label="Admin">
+        <nav className="container-page no-scrollbar flex gap-1 overflow-x-auto pb-3" aria-label="Admin">
           {NAV.map((n) => (
             <NavLink
               key={n.to}

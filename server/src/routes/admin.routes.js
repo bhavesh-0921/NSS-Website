@@ -691,6 +691,9 @@ const heroSlideSchema = z.object({
   kicker: z.string().trim().optional().default(''),
   title: z.string().trim().optional().default(''),
   description: z.string().trim().optional().default(''),
+  // copy-panel treatment: 'light' (white panel) or 'dark' (indigo panel).
+  // Optional — the client falls back to position (first slide opens light).
+  theme: z.enum(['light', 'dark']).optional(),
   primary: z.object({ label: z.string(), to: z.string() }).optional(),
   secondary: z.object({ label: z.string(), to: z.string() }).nullable().optional(),
 });

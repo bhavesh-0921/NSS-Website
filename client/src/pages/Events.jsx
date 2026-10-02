@@ -52,14 +52,14 @@ export default function Events() {
         <div className="container-page">
           {/* filters */}
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap gap-1.5 rounded-[3px] border border-lavender bg-white p-1.5" role="tablist" aria-label="Filter by status">
+            <div className="flex flex-wrap gap-1.5 rounded border border-lavender bg-white p-1.5" role="tablist" aria-label="Filter by status">
               {STATUS_TABS.map((t) => (
                 <button
                   key={t.key}
                   role="tab"
                   aria-selected={status === t.key}
                   onClick={() => setStatus(t.key)}
-                  className={`rounded-[3px] px-4 py-2 text-sm font-semibold transition ${
+                  className={`rounded px-4 py-2 text-sm font-semibold transition ${
                     status === t.key ? 'bg-ink-900 text-white' : 'text-mauve hover:bg-ink-50'
                   }`}
                 >
@@ -120,22 +120,22 @@ export default function Events() {
               title={status === 'all' && category === 'All' && !q.trim() ? 'No events announced yet' : 'No events match these filters'}
               text={
                 status === 'all' && category === 'All' && !q.trim()
-                  ? 'AAYANSH 2026 — the flagship Diwali donation campaign — is live now. New events are announced here as they are scheduled.'
+                  ? 'No events announced yet. As soon as the cell schedules one it appears here, with its registration link.'
                   : 'Try a different status or category — or clear the search.'
               }
               className="mt-6"
               action={
                 status === 'all' && category === 'All' && !q.trim() ? (
                   <Link
-                    to="/campaigns/aayansh"
-                    className="rounded-[2px] border border-accent-600 bg-accent-600 px-6 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-white transition hover:bg-accent-700"
+                    to="/about"
+                    className="rounded border border-accent-600 bg-accent-600 px-6 py-3 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-white transition-colors hover:bg-accent-700"
                   >
-                    Open AAYANSH
+                    About the cell
                   </Link>
                 ) : (
                   <button
                     onClick={() => { setStatus('all'); setCategory('All'); setQ(''); }}
-                    className="rounded-[2px] border border-ink/25 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.18em] text-ink transition hover:border-ink hover:bg-ink hover:text-paper"
+                    className="rounded border border-ink/25 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.18em] text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper"
                   >
                     Clear filters
                   </button>

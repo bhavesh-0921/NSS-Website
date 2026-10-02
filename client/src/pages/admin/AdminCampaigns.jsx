@@ -45,12 +45,12 @@ export default function AdminCampaigns() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">Campaigns</h1>
-          <p className="mt-1 text-sm text-mauve">AAYANSH, PARARTH, GOONJ — one engine, many instances.</p>
+          <p className="mt-1 text-sm text-mauve">One engine, many instances — each campaign gets its own lander, registration flow and reporting.</p>
         </div>
         <Button onClick={() => { setEditing(null); setForm(EMPTY); }}><Plus className="h-4 w-4" /> New campaign</Button>
       </div>
       {data.items.length === 0 ? (
-        <EmptyState icon={FolderHeart} title="No campaigns yet" text="Create AAYANSH to open the initiatives engine." />
+        <EmptyState icon={FolderHeart} title="No campaigns yet" text="Create a campaign to open the initiatives engine." />
       ) : (
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">

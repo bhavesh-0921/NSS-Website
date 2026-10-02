@@ -51,7 +51,7 @@ function ContributionRow({ c, pickupSlots, onChanged }) {
 }
 
 export default function AdminCampaign() {
-  const { slug = 'aayansh' } = useParams();
+  const { slug } = useParams();
   const { data, loading, error, refetch } = useApi(() => adminApi.campaignOverview(slug), [slug]);
   const [tab, setTab] = useState('queue'); // queue | all | volunteers
   const [filters, setFilters] = useState({ type: 'all', verification: 'all', q: '' });

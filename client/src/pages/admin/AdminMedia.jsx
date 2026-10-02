@@ -80,7 +80,7 @@ export default function AdminMedia() {
               <select
                 value={uploadForm.category}
                 onChange={(e) => setForm({ category: e.target.value })}
-                className="w-full rounded-[3px] border border-lavender bg-white px-3 py-2.5 text-sm text-ink"
+                className="w-full rounded border border-lavender bg-white px-3 py-2.5 text-sm text-ink"
               >
                 {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
               </select>

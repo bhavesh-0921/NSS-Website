@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Download, FileSpreadsheet, Save, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Download, FileSpreadsheet, Plus } from 'lucide-react';
 import useApi from '../../hooks/useApi';
 import { adminApi } from '../../api/endpoints';
 import Button from '../../components/ui/Button';
@@ -15,45 +16,11 @@ const EXPORTS = [
   { what: 'impact-records', label: 'Impact records', desc: 'Every point awarded, with its source and verifier.' },
 ];
 
-const STAT_FIELDS = [
-  { key: 'studentsEngaged', label: 'Student volunteers' },
-  { key: 'eventsConducted', label: 'Events conducted' },
-  { key: 'peopleReached', label: 'People reached' },
-  { key: 'contributionsVerified', label: 'Verified contributions' },
-];
-
 export default function AdminReports() {
-  const { data: statsData, loading, error, refetch } = useApi(() => adminApi.stats(), []);
   const { data: audit, loading: auditLoading } = useApi(() => adminApi.auditLogs(40), []);
   const { data: reports, error: reportsError, refetch: refetchReports } = useApi(() => adminApi.reports(), []);
-  const [overrides, setOverrides] = useState({});
-  const [save, setSave] = useState({ busy: false, msg: null, error: null });
   const [reportForm, setReportForm] = useState(null);
   const [reportSave, setReportSave] = useState({ busy: false, error: null });
-
-  useEffect(() => {
-    if (statsData?.stats?.computed) {
-      const o = {};
-      for (const f of STAT_FIELDS) {
-        o[f.key] = statsData.stats[f.key] ?? '';
-      }
-      setOverrides(o);
-    }
-  }, [statsData]);
-
-  async function saveStats(e) {
-    e.preventDefault();
-    setSave({ busy: true, msg: null, error: null });
-    try {
-      const payload = {};
-      for (const f of STAT_FIELDS) payload[f.key] = overrides[f.key] === '' ? null : Number(overrides[f.key]);
-      await adminApi.updateStats(payload);
-      setSave({ busy: false, msg: 'Saved — the homepage now shows these verified numbers.', error: null });
-      refetch();
-    } catch (err) {
-      setSave({ busy: false, msg: null, error: err.message });
-    }
-  }
 
   async function handleSaveReport(e) {
     e.preventDefault();
@@ -107,45 +74,24 @@ export default function AdminReports() {
           ))}
         </div>
         <p className="mt-2 text-xs text-mauve/70">
-          Campaign-filtered contribution export is available on the AAYANSH management page.
+          Campaign-filtered contribution export is available on each campaign's management page.
         </p>
       </section>
 
-      {/* platform stats */}
+      {/* homepage numbers now live with the rest of the homepage content */}
       <section className="card max-w-2xl p-6 sm:p-7">
-        <h2 className="font-display text-lg font-bold text-ink">Platform statistics</h2>
+        <h2 className="font-display text-lg font-bold text-ink">Homepage numbers</h2>
         <p className="mt-1 text-sm leading-relaxed text-mauve">
-          Homepage numbers come live from this platform's database. Figures that predate the platform (or imported batches)
-          can be set here as verified overrides — <span className="font-semibold text-ink">replace them with numbers the NSS core team has verified</span>.
+          The figures in the homepage <span className="font-semibold text-ink">“Impact, in numbers”</span> band are edited
+          alongside the rest of the homepage, in{' '}
+          <Link
+            to="/admin/site"
+            className="font-semibold text-accent-700 underline decoration-accent-600/30 underline-offset-4 hover:decoration-accent-600"
+          >
+            Site Content
+          </Link>
+          . Leave a field empty there to let it follow the live database count.
         </p>
-
-        {loading && <LoadingState className="py-8" />}
-        {error && <ErrorState error={error} onRetry={refetch} className="mt-4" />}
-
-        {statsData && !error && (
-          <form onSubmit={saveStats} className="mt-5">
-            <div className="grid gap-4 sm:grid-cols-2">
-              {STAT_FIELDS.map((f) => (
-                <Field key={f.key} label={f.label} hint={`Live count: ${statsData?.stats?.computed?.[f.key] ?? 0}`}>
-                  <Input
-                    type="number"
-                    min="0"
-                    value={overrides[f.key] ?? ''}
-                    onChange={(e) => setOverrides({ ...overrides, [f.key]: e.target.value })}
-                    placeholder="leave empty to use live count"
-                  />
-                </Field>
-              ))}
-            </div>
-            <div className="mt-4 flex items-center gap-3">
-              <Button type="submit" disabled={save.busy}>
-                <Save className="h-4 w-4" /> {save.busy ? 'Saving…' : 'Save statistics'}
-              </Button>
-              {save.msg && <p className="text-xs font-semibold text-emerald-600">{save.msg}</p>}
-              {save.error && <p className="text-xs font-semibold text-red-600">{save.error}</p>}
-            </div>
-          </form>
-        )}
       </section>
 
       {/* report archive */}

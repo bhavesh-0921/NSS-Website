@@ -33,7 +33,7 @@ export default function Button({
   ...rest
 }) {
   const classes = [
-    'inline-flex items-center justify-center rounded-[3px] font-mono font-medium uppercase tracking-[0.18em] transition-all outline-none focus-visible:ring-2 focus-visible:ring-indigo/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-40 active:translate-y-px',
+    'inline-flex items-center justify-center rounded font-mono font-medium uppercase tracking-[0.18em] transition-all outline-none focus-visible:ring-2 focus-visible:ring-indigo/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:cursor-not-allowed disabled:opacity-40 active:translate-y-px',
     VARIANTS[variant] || VARIANTS.primary,
     SIZES[size] || SIZES.md,
     className,

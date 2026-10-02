@@ -47,7 +47,7 @@ const TITLES = [
   ['/events', 'Events — NSS MMMUT'],
   ['/campaigns/:slug/register', 'Contribute — NSS MMMUT'],
   ['/campaigns/:slug/status', 'My status — NSS MMMUT'],
-  ['/campaigns/:slug', 'AAYANSH 2026 — NSS MMMUT'],
+  ['/campaigns/:slug', 'Campaign — NSS MMMUT'],
   ['/admin', 'Operations — NSS MMMUT'],
   ['/student', 'My record — NSS MMMUT'],
   ['/gallery', 'Gallery — NSS MMMUT'],

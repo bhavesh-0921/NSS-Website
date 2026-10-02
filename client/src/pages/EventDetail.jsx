@@ -69,7 +69,7 @@ export default function EventDetail() {
           </Link>
           <div className="flex flex-wrap items-center gap-3">
             <span className="rounded-full bg-accent-600 px-3.5 py-1.5 text-xs font-bold text-white">{event.category}</span>
-            <span className="rounded-[3px] bg-white/15 px-3.5 py-1.5 text-xs font-bold capitalize text-white backdrop-blur-sm">
+            <span className="rounded bg-white/15 px-3.5 py-1.5 text-xs font-bold capitalize text-white backdrop-blur-sm">
               {event.computedStatus}
             </span>
           </div>
@@ -201,7 +201,7 @@ export default function EventDetail() {
                       <button
                         onClick={() => setConfirmCancel(true)}
                         disabled={cancelState.busy}
-                        className="w-full rounded-[3px] py-2 text-xs font-semibold text-mauve/70 transition hover:text-red-600 disabled:opacity-50"
+                        className="w-full rounded py-2 text-xs font-semibold text-mauve/70 transition hover:text-red-600 disabled:opacity-50"
                       >
                         {cancelState.busy ? 'Cancelling…' : 'Cancel registration'}
                       </button>

@@ -163,7 +163,7 @@ export default function CampaignRegister() {
             return (
               <li key={label} className="flex items-center gap-2">
                 <span
-                  className={`flex items-center gap-2 rounded-[3px] px-3.5 py-1.5 ${
+                  className={`flex items-center gap-2 rounded px-3.5 py-1.5 ${
                     state === 'done' ? 'bg-emerald-50 text-emerald-700' : state === 'current' && !isPay ? 'bg-accent-600 text-white' : 'bg-ink-50 text-mauve/70'
                   }`}
                 >
@@ -289,7 +289,7 @@ export default function CampaignRegister() {
                       key={a}
                       type="button"
                       onClick={() => set({ amountPreset: a, customAmount: '' })}
-                      className={`rounded-[3px] border px-5 py-2.5 text-sm font-bold transition ${
+                      className={`rounded border px-5 py-2.5 text-sm font-bold transition ${
                         form.amountPreset === a && !form.customAmount
                           ? 'border-accent-600 bg-accent-600 text-white shadow-chip'
                           : 'border-lavender bg-white text-ink hover:border-accent-300'

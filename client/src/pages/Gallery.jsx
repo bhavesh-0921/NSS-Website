@@ -53,7 +53,7 @@ export default function Gallery() {
                 key={c}
                 onClick={() => setCategory(c)}
                 aria-pressed={category === c}
-                className={`rounded-[3px] px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 ${
+                className={`rounded px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 ${
                   category === c ? 'bg-ink-900 text-white' : 'bg-white text-mauve hover:bg-ink-50'
                 }`}
               >
@@ -110,7 +110,7 @@ export default function Gallery() {
                 ref={closeRef}
                 onClick={() => setLightbox(null)}
                 aria-label="Close"
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-[3px] bg-ink-50 text-mauve hover:bg-lavender/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded bg-ink-50 text-mauve hover:bg-lavender/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50"
               >
                 <X className="h-4 w-4" />
               </button>

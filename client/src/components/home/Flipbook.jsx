@@ -79,7 +79,7 @@ export default function Flipbook() {
       <div className="container-page grid items-center gap-12 lg:grid-cols-12">
         {/* copy */}
         <div className="lg:col-span-4">
-          <p className="inline-flex items-center gap-2 rounded-[3px] border border-accent-200 bg-accent-50 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-accent-700">
+          <p className="inline-flex items-center gap-2 rounded border border-accent-200 bg-accent-50 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-accent-700">
             {B.eyebrow}
           </p>
           <h2 className="mt-5 font-display text-4xl font-bold leading-[1.02] text-ink sm:text-5xl">
@@ -91,7 +91,7 @@ export default function Flipbook() {
           <ul className="mt-6 space-y-2.5">
             {B.points.map((p) => (
               <li key={p} className="flex items-center gap-2.5 text-sm font-medium text-ink/80">
-                <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center rounded-[3px] bg-accent-50 text-[10px] font-bold text-accent-600">✓</span>
+                <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center rounded bg-accent-50 text-[10px] font-bold text-accent-600">✓</span>
                 {p}
               </li>
             ))}
@@ -129,7 +129,7 @@ export default function Flipbook() {
               <button
                 onClick={() => flipper.current?.flipPrev()}
                 aria-label="Previous page"
-                className="grid h-10 w-10 place-items-center rounded-[3px] border border-lavender bg-white text-ink transition hover:bg-ink-50"
+                className="grid h-10 w-10 place-items-center rounded border border-lavender bg-white text-ink transition hover:bg-ink-50"
               >
                 ←
               </button>
@@ -137,7 +137,7 @@ export default function Flipbook() {
               <button
                 onClick={() => flipper.current?.flipNext()}
                 aria-label="Next page"
-                className="grid h-10 w-10 place-items-center rounded-[3px] border border-lavender bg-white text-ink transition hover:bg-ink-50"
+                className="grid h-10 w-10 place-items-center rounded border border-lavender bg-white text-ink transition hover:bg-ink-50"
               >
                 →
               </button>
@@ -145,7 +145,7 @@ export default function Flipbook() {
               <button
                 onClick={() => setZoom((z) => !z)}
                 aria-label={zoom ? 'Zoom out' : 'Zoom in'}
-                className={`grid h-10 w-10 place-items-center rounded-[3px] border transition ${
+                className={`grid h-10 w-10 place-items-center rounded border transition ${
                   zoom ? 'border-indigo bg-indigo text-white' : 'border-lavender bg-white text-ink hover:bg-ink-50'
                 }`}
               >
@@ -159,21 +159,21 @@ export default function Flipbook() {
                   else el.requestFullscreen?.();
                 }}
                 aria-label="Toggle fullscreen"
-                className="grid h-10 w-10 place-items-center rounded-[3px] border border-lavender bg-white text-ink transition hover:bg-ink-50"
+                className="grid h-10 w-10 place-items-center rounded border border-lavender bg-white text-ink transition hover:bg-ink-50"
               >
                 <Maximize2 className="h-4 w-4" />
               </button>
               <button
                 onClick={() => flipper.current?.turnToPage(0)}
                 aria-label="Back to cover"
-                className="grid h-10 w-10 place-items-center rounded-[3px] border border-lavender bg-white text-ink transition hover:bg-ink-50"
+                className="grid h-10 w-10 place-items-center rounded border border-lavender bg-white text-ink transition hover:bg-ink-50"
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
               <button
                 onClick={() => setMuted((m) => !m)}
                 aria-label={muted ? 'Unmute page sound' : 'Mute page sound'}
-                className={`grid h-10 w-10 place-items-center rounded-[3px] border transition ${
+                className={`grid h-10 w-10 place-items-center rounded border transition ${
                   muted ? 'border-lavender bg-white text-mauve' : 'border-indigo bg-indigo text-white'
                 }`}
               >

@@ -7,7 +7,6 @@ import Button from '../ui/Button';
 
 const LINKS = [
   { to: '/events', label: 'Events' },
-  { to: '/campaigns/aayansh', label: 'AAYANSH' },
   { to: '/gallery', label: 'Gallery' },
   { to: '/reports', label: 'Reports' },
   { to: '/about', label: 'About' },
@@ -20,13 +19,13 @@ export function Logo({ light = false }) {
         <img
           src="/images/mmmut-logo.png"
           alt="Madan Mohan Malaviya University of Technology, Gorakhpur"
-          className="h-11 w-11 rounded-lg bg-white object-contain p-0.5"
+          className="h-11 w-11 rounded border border-lavender/60 bg-white object-contain p-0.5"
         />
         <span className={`h-8 w-px ${light ? 'bg-paper/25' : 'bg-lavender'}`} aria-hidden="true" />
         <img
           src="/images/nss-logo.png"
           alt="NSS emblem — Not Me But You"
-          className="h-11 w-11 rounded-lg bg-white object-contain p-0.5"
+          className="h-11 w-11 rounded border border-lavender/60 bg-white object-contain p-0.5"
         />
       </span>
       <span className={`font-display text-[1.2rem] font-bold tracking-tight ${light ? 'text-paper' : 'text-indigo'}`}>
