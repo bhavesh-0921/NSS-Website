@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Loader2, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import useApi from '../../hooks/useApi';
 import { adminApi } from '../../api/endpoints';
-import { useSite } from '../../context/SiteContext';
+import { useSite, refreshSite } from '../../context/SiteContext';
 import { HOMEPAGE_STATS } from '../../content/stats';
 import Button from '../../components/ui/Button';
 import ImageUploadField from '../../components/ui/ImageUploadField';
@@ -116,6 +116,9 @@ export default function AdminSiteContent() {
     setBusy(true);
     try {
       await adminApi.updateSite(form);
+      // Re-pull the live content so this tab is repainted with exactly what
+      // every other visitor will now get.
+      refreshSite();
       setSaved(true);
     } catch (err) {
       alert(err.message || 'Could not save');

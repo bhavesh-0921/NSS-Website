@@ -24,6 +24,24 @@
     />
     <meta property="og:image" content="/images/nss-logo.png" />
     <meta name="theme-color" content="#342d6f" />
+    <script>
+      /*
+       * Live site content (hero photos, headlines, About copy) lives in the
+       * database and is edited from Admin → Site Content. This starts that
+       * request NOW, in parallel with the app bundle downloading, so the live
+       * content is already in hand the first time React paints. Without it the
+       * app renders its bundled defaults first and swaps to the live content
+       * when the response lands — the "old photo, then a flash of the new one"
+       * behaviour on every new device and in incognito.
+       */
+      window.__NSS_SITE__ = fetch('/api/site', {
+        credentials: 'include',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    </script>
   </head>
   <body>
     <div id="root"></div>

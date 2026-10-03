@@ -11,9 +11,12 @@ export class ApiError extends Error {
 // and API onto separate hosts set VITE_API_URL (e.g. https://mmmutnss-api.vercel.app/api).
 const BASE = import.meta.env.VITE_API_URL || '/api';
 
-async function request(path, { method = 'GET', body } = {}) {
+async function request(path, { method = 'GET', body, cache } = {}) {
   const res = await fetch(`${BASE}${path}`, {
     method,
+    // Visitor-facing reads must never be answered from the HTTP cache: an admin
+    // save has to be visible on the very next load, on every device.
+    cache: cache || (method === 'GET' ? 'no-store' : undefined),
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
     credentials: 'include',
