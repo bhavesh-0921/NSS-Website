@@ -74,12 +74,26 @@ export default {
           '0%': { opacity: '0', transform: 'translateY(16px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
+        // the boot screen's progress rail: one accent shaft travelling a
+        // hairline track. Starts and ends fully off-track so the loop point is
+        // never visible as a jump.
+        bootsweep: {
+          '0%': { transform: 'translateX(-100%)' },
+          '100%': { transform: 'translateX(300%)' },
+        },
+        // the boot screen's logo mark: a slow breath, never a bounce
+        breathe: {
+          '0%, 100%': { opacity: '0.5', transform: 'scale(0.985)' },
+          '50%': { opacity: '1', transform: 'scale(1)' },
+        },
       },
       animation: {
         'fade-up': 'fadeup 0.7s ease-out both',
         'slide-copy': 'slidecopy 0.6s cubic-bezier(0.22, 1, 0.36, 1) both',
         kenburns: 'kenburns 11s ease-out forwards',
         'kenburns-slow': 'kenburns 18s ease-out forwards',
+        bootsweep: 'bootsweep 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite',
+        breathe: 'breathe 2.6s ease-in-out infinite',
       },
     },
   },

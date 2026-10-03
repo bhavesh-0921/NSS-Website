@@ -40,6 +40,13 @@
         headers: { Accept: 'application/json' },
       })
         .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          // Hand the resolved payload over synchronously too: if it lands before
+          // React's first render, the app can paint the real content on frame
+          // one and skip the loading screen entirely.
+          window.__NSS_SITE_DATA__ = data;
+          return data;
+        })
         .catch(function () { return null; });
     </script>
   </head>

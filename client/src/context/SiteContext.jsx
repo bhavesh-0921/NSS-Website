@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { site as staticSite } from '../content/site';
 import { publicApi } from '../api/endpoints';
+import BootScreen from '../components/ui/BootScreen';
 
 /**
  * Live site content. The bundled `site.js` is the default/fallback; anything
@@ -72,6 +73,15 @@ function prefetchedSite() {
   return window.__NSS_SITE__ instanceof Promise ? window.__NSS_SITE__ : null;
 }
 
+// The same prefetch, but its *resolved* value. When the API answers faster than
+// the bundle downloads — the common case on a warm deployment — this is already
+// populated by the time React first renders, and the site paints correct on
+// frame one with no loading screen at all.
+function prefetchedResult() {
+  if (import.meta.env.VITE_API_URL) return null;
+  return window.__NSS_SITE_DATA__ || null;
+}
+
 // Lets Admin → Site Content republish into this tab the moment a save lands,
 // instead of waiting for the next full page load.
 let refreshHandler = null;
@@ -80,8 +90,14 @@ export function refreshSite() {
 }
 
 export function SiteProvider({ children }) {
-  const [site, setSite] = useState(null);
-  const [ready, setReady] = useState(false);
+  // If the inline prefetch in index.html already resolved, the real content is
+  // in hand before the first render: start ready, and never show a loading
+  // screen for a load that had nothing to wait for.
+  const [site, setSite] = useState(() => {
+    const primed = prefetchedResult();
+    return primed?.site ? merge(staticSite, primed.site) : null;
+  });
+  const [ready, setReady] = useState(() => !!prefetchedResult()?.site);
   // Shared by the boot fetch and the admin's "publish now" refresh, so both
   // merge + cache through one code path.
   const applyRef = useRef(() => {});
@@ -111,6 +127,18 @@ export function SiteProvider({ children }) {
       settle();
     };
     applyRef.current = apply;
+
+    // Fast path: the prefetch beat the bundle, so the state above was already
+    // initialised from it. Only the cache needs writing — no state churn, and
+    // no boot screen was ever rendered.
+    const primed = prefetchedResult();
+    if (primed?.site) {
+      writeCache(merge(staticSite, primed.site));
+      settle();
+      return () => {
+        alive = false;
+      };
+    }
 
     // Belt and braces: never leave a visitor staring at the boot screen.
     timer = setTimeout(() => {
@@ -149,24 +177,6 @@ export function SiteProvider({ children }) {
   const value = useMemo(() => site || staticSite, [site]);
   if (!ready) return <BootScreen />;
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;
-}
-
-/**
- * Neutral, on-brand placeholder shown while the live content loads. It is
- * deliberately empty of content — the whole point is that no stale photo or
- * headline is ever on screen while we wait.
- */
-function BootScreen() {
-  return (
-    <div className="grid min-h-screen place-items-center bg-indigo-950">
-      <div className="flex flex-col items-center gap-4">
-        <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/25 border-t-white" />
-        <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-paper/60">
-          NSS MMMUT
-        </span>
-      </div>
-    </div>
-  );
 }
 
 export const useSite = () => useContext(SiteContext);
