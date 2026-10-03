@@ -11,6 +11,11 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 
 export default function MyEvents() {
   const { data, loading, error, refetch } = useApi(() => studentApi.registrations(), []);
+  // Both pieces of state are declared BEFORE the loading/error early returns
+  // below. A hook after an early return only runs once the data has landed, so
+  // the first render (loading) would use fewer hooks than the second — React
+  // throws #310, "rendered more hooks than during the previous render".
+  const [confirmReg, setConfirmReg] = useState(null);
   const [cancel, setCancel] = useState({ busy: false, error: null });
 
   if (loading) return <LoadingState label="Loading your registrations…" />;
@@ -20,8 +25,6 @@ export default function MyEvents() {
   const now = Date.now();
   const upcoming = items.filter((r) => new Date(r.event.endDate) >= now);
   const past = items.filter((r) => new Date(r.event.endDate) < now);
-
-  const [confirmReg, setConfirmReg] = useState(null);
 
   async function cancelReg() {
     const slug = confirmReg;

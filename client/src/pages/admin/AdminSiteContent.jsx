@@ -54,11 +54,12 @@ export default function AdminSiteContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (loadError) return <ErrorState error={loadError} />;
-  if (!form) return <p className="font-mono text-xs uppercase tracking-widest text-mauve">Loading site content…</p>;
-
   // Homepage numbers live in their own Setting (`stats`) and save through a
   // separate endpoint, so they keep their own busy/message state.
+  //
+  // These hooks sit ABOVE the loading/error early returns below. A hook placed
+  // after an early return only runs once `form` has loaded, so the first render
+  // would use fewer hooks than the second and React throws #310.
   const { data: statsData, loading: statsLoading, error: statsError, refetch: refetchStats } = useApi(
     () => adminApi.stats(),
     []
@@ -73,6 +74,9 @@ export default function AdminSiteContent() {
     for (const f of HOMEPAGE_STATS) next[f.key] = statsData.stats[f.key] ?? '';
     setNumbers(next);
   }, [statsData]);
+
+  if (loadError) return <ErrorState error={loadError} />;
+  if (!form) return <p className="font-mono text-xs uppercase tracking-widest text-mauve">Loading site content…</p>;
 
   async function saveNumbers() {
     setNumbersBusy(true);
