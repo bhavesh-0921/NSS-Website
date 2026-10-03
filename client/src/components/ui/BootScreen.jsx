@@ -6,9 +6,10 @@ import { site } from '../../content/site';
  * It exists because the bundled `site.js` is a build-time snapshot and must
  * never be shown as if it were current — so the app holds here until the live
  * content arrives. That makes this the very first thing every visitor sees, so
- * it is built as the site's own masthead rather than a generic wheel: the same
- * logo lockup, wordmark and motto as the Navbar, over the same deep indigo the
- * hero uses, so the handoff to the homepage reads as one continuous surface.
+ * it is built from the site's own parts rather than a generic wheel: the
+ * Navbar's logo lockup, the NSS motto and a hairline progress rail, over the
+ * same deep indigo the hero uses, so the handoff to the homepage reads as one
+ * continuous surface.
  *
  * The progress rail is deliberately indeterminate — we can't know how long the
  * API will take, and a fake percentage would be a lie. It sweeps, it doesn't
@@ -16,8 +17,8 @@ import { site } from '../../content/site';
  * the rail resolves to a solid accent line, so nothing here depends on motion
  * to make sense.
  *
- * Copy stays on the bundled `site.js` because there is no live content yet at
- * this point — that is the whole reason we are waiting.
+ * The motto is read from the bundled `site.js` because there is no live content
+ * yet at this point — that is the whole reason we are waiting.
  */
 export default function BootScreen() {
   return (
@@ -38,8 +39,8 @@ export default function BootScreen() {
       />
 
       <div className="relative z-10 flex animate-fade-up flex-col items-center text-center">
-        {/* brand lockup — the Navbar's, verbatim, so this is the site rather
-            than a screen standing in front of it */}
+        {/* brand lockup — the Navbar's emblem pair, verbatim, so this is the
+            site rather than a screen standing in front of it */}
         <span className="flex items-center gap-3">
           <img
             src="/images/mmmut-logo.png"
@@ -54,23 +55,19 @@ export default function BootScreen() {
           />
         </span>
 
-        <p className="mt-7 font-display text-2xl font-bold tracking-tight text-paper">
-          NSS <span className="font-medium text-lavender">MMMUT</span>
-        </p>
-
-        <p className="mt-4 flex items-center gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.3em] text-paper/60">
+        <p className="mt-7 flex items-center gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.3em] text-paper/70">
           <span aria-hidden="true" className="inline-block h-[7px] w-[7px] bg-accent-600" />
           {site.motto}
         </p>
 
         {/* progress rail — a hairline track and one travelling accent shaft */}
-        <span className="relative mt-11 block h-[2px] w-52 overflow-hidden bg-white/15">
+        <span className="relative mt-10 block h-[2px] w-52 overflow-hidden bg-white/15">
           <span className="block h-full w-1/3 animate-bootsweep bg-accent-600 motion-reduce:w-full motion-reduce:animate-none" />
         </span>
 
-        <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.3em] text-paper/40">
-          Fetching the latest content
-        </p>
+        {/* the design carries no visible loading copy, so say what is happening
+            for screen readers without adding a line back into the layout */}
+        <span className="sr-only">Loading the latest content</span>
       </div>
     </div>
   );
