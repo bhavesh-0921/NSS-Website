@@ -26,10 +26,22 @@ defaults to `/api`).
    - `CLIENT_ORIGIN=https://mmmutnss.vercel.app,http://localhost:5173`
    - `ENABLE_DEV_LOGIN=false`, `NODE_ENV=production`
 3. **Deploy**: from the repo root run `vercel --prod --yes` (the repo is linked
-   to the `mmmutnss` project via `.vercel/`, so it needs no scope flag), **or**
-   connect the GitHub repo + branch `bhaveshs-work` in Settings → Git so every
-   push deploys automatically. Never deploy from `main` — it is not the
-   working branch.
+   to the `mmmutnss` project via `.vercel/`, so it needs no scope flag). One
+   command builds and publishes `mmmutnss.vercel.app`.
+
+   **The Git repository is deliberately NOT connected to this project.**
+   Pushing to GitHub is for history and code review only — it deploys nothing.
+   This is an intentional simplification, not an oversight: the repo had two
+   nearly identical branches (`bhavesh-work` and `bhaveshs-work`) and Vercel's
+   production branch pointed at the typo'd one, so a push to the branch we
+   actually work on built a throwaway **Preview** deployment while the live site
+   never moved. With `vercel --prod` there is exactly one deploy path, no
+   surprise preview URLs, and no way to publish an unintended build by
+   accident.
+
+   Only reconnect Git (Settings → Git) if you also set the production branch
+   there in the same breath. Reconnecting without fixing that just recreates
+   the same silent-preview trap.
 4. **Old projects**: after `mmmutnss` is verified, delete `sample-ui` and
    `sample-api` (their URLs die with them — update anything that referenced
    `sample-ui-ochre.vercel.app` / `sample-api-*.vercel.app`).
