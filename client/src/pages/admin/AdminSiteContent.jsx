@@ -6,12 +6,12 @@ import { useSite } from '../../context/SiteContext';
 import { HOMEPAGE_STATS } from '../../content/stats';
 import Button from '../../components/ui/Button';
 import ImageUploadField from '../../components/ui/ImageUploadField';
-import { Field, Input, Select, Textarea } from '../../components/ui/Form';
+import { Field, Input, Textarea } from '../../components/ui/Form';
 import { ErrorState } from '../../components/ui/States';
 /**
  * Admin → Site Content. Edits everything on the public site that used to
- * live in code: the homepage numbers, the hero slides (photo + copy + buttons
- * + panel style), the About section photo, the YouTube video block,
+ * live in code: the homepage numbers, the hero slides (photo + copy +
+ * buttons), the About section photo, the YouTube video block,
  * contact/socials and the Get Involved rows.
  * Saves go live immediately for every visitor — no redeploy.
  */
@@ -29,7 +29,6 @@ export default function AdminSiteContent() {
       .then((res) => {
         if (!alive) return;
         setForm(res.site || {
-          heroTheme: fallback.heroTheme,
           heroSlides: fallback.heroSlides.map((s) => ({
             image: s.image, kicker: s.kicker, title: s.title, description: s.description,
             primary: s.primary, secondary: s.secondary || null,
@@ -195,18 +194,6 @@ export default function AdminSiteContent() {
             </div>
           </>
         )}
-      </div>
-
-      <div className="mt-8 rounded-3xl border border-lavender/60 bg-ink-50/60 p-6">
-        <Field
-          label="Panel style"
-          hint="Applies to every slide at once. Slides used to carry their own panel, which made one of them look like it belonged to a different site."
-        >
-          <Select value={form.heroTheme || 'light'} onChange={(e) => set({ heroTheme: e.target.value })}>
-            <option value="light">Light — white panel, indigo type</option>
-            <option value="dark">Deep — indigo panel, white type</option>
-          </Select>
-        </Field>
       </div>
 
       <h2 className="mt-12 font-display text-lg font-bold text-ink">Hero slides ({form.heroSlides.length})</h2>

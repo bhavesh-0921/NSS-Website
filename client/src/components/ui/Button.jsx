@@ -8,6 +8,13 @@ const VARIANTS = {
   primary: 'btn-sweep bg-indigo text-white hover:bg-indigo-700 border border-indigo hover:border-indigo-700',
   cta: 'btn-sweep bg-accent text-white hover:bg-accent-600 border border-accent hover:border-accent-600',
   outline: 'bg-transparent text-indigo border border-indigo/30 hover:border-indigo hover:bg-indigo hover:text-white',
+  /**
+   * The frame is indigo on every slide, always. The old split panel put a hard
+   * vertical edge between the white copy block and the photograph, which read as
+   * two different layouts stitched together. Now the photo is full-bleed and the
+   * copy sits on an indigo gradient that dissolves into it.
+   */
+  'invert': 'bg-white text-indigo border border-white hover:bg-indigo hover:text-white',
   'outline-light': 'bg-transparent text-white border border-white/40 hover:bg-white hover:text-indigo',
   ghost: 'bg-transparent text-indigo border border-transparent hover:border-indigo/25',
   subtle: 'bg-indigo-50 text-indigo-700 border border-indigo-100 hover:bg-indigo-100',

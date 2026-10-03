@@ -696,9 +696,10 @@ const heroSlideSchema = z.object({
 });
 
 const siteBodySchema = z.object({
-  // Copy-panel treatment for the WHOLE carousel: 'light' (white panel, indigo
-  // type) or 'dark' (indigo panel, paper type). One value, not one per slide —
-  // see client/src/content/site.js for why.
+  // `heroTheme` used to pick a light or dark copy panel for the whole
+  // carousel. The hero is now one full-bleed treatment with no panel setting,
+  // so the field is accepted (older saved payloads still carry it) but the
+  // client ignores it.
   heroTheme: z.enum(['light', 'dark']).optional(),
   heroSlides: z.array(heroSlideSchema).max(6).optional(),
   about: z.object({

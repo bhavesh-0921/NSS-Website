@@ -6,20 +6,18 @@ import Button from '../ui/Button';
 const AUTOPLAY_MS = 8000;
 
 /**
- * Split hero: a copy panel (kicker, headline, CTAs, slide index) beside a
- * full-height photograph running a slow Ken Burns zoom-out.
+ * Full-bleed hero. The photograph fills the whole frame and the copy sits ON
+ * it, inside an indigo gradient that dissolves toward the open side.
  *
- * The copy panel uses ONE treatment for every slide, resolved once from
- * `site.heroTheme` — a clean white panel with indigo type, so the opening a
- * visitor meets is light and airier rather than a heavy dark block. A single
- * global setting (Admin → Site Content → Panel style) themes the whole
- * carousel; it is deliberately NOT per-slide, because a per-slide panel is
- * what made one slide look like it belonged to a different website.
+ * The previous build split this into a white copy panel beside a photo column.
+ * That hard vertical edge read as two unrelated layouts stitched together — the
+ * seam was the problem, not the colours. One continuous surface removes it, and
+ * white type on the indigo frame stays readable over any photograph.
  *
- * Only the photograph and the copy crossfade between slides, so the frame
- * around them never jumps.
+ * Every slide shares this one treatment. There is deliberately no per-slide
+ * panel, which is what made some slides look like a different website.
  *
- * Motion: both the Ken Burns zoom and the autoplay timer stand down when the
+ * Motion: the Ken Burns zoom and the autoplay timer both stand down when the
  * visitor has asked for reduced motion.
  */
 export default function HeroCarousel() {
@@ -52,7 +50,7 @@ export default function HeroCarousel() {
     return () => clearInterval(t);
   }, [paused, reduceMotion, go, slides.length]);
 
-  // warm every frame up front so a crossfade never lands on a blank panel
+  // warm every frame up front so a crossfade never lands on a blank surface
   useEffect(() => {
     slides.forEach((s) => {
       const img = new Image();
@@ -61,14 +59,11 @@ export default function HeroCarousel() {
   }, [slides]);
 
   const slide = slides[index];
-  const light = (site.heroTheme || 'light') !== 'dark';
   const markLoaded = (src) => setLoaded((m) => (m[src] ? m : { ...m, [src]: true }));
 
   return (
     <section
-      className={`grid w-full overflow-hidden border-b transition-colors duration-700 lg:grid-cols-2 ${
-        light ? 'border-ink/10 bg-white' : 'border-transparent bg-indigo'
-      }`}
+      className="relative isolate w-full overflow-hidden bg-indigo-950 text-white"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -85,114 +80,8 @@ export default function HeroCarousel() {
       aria-roledescription="carousel"
       aria-label="NSS MMMUT highlights"
     >
-      {/* copy panel */}
-      <div
-        className={`order-2 flex flex-col justify-between p-6 pb-9 sm:p-10 lg:order-1 lg:p-14 ${
-          light ? '' : 'text-paper'
-        }`}
-      >
-        {/* keyed so every slide change reads as a beat, never a hard swap */}
-        <div key={index} className="animate-slide-copy">
-          <p
-            className={`flex items-center gap-3 font-mono text-[10px] font-medium uppercase tracking-[0.35em] sm:text-[11px] ${
-              light ? 'text-mauve' : 'text-lavender'
-            }`}
-          >
-            <span aria-hidden="true" className="inline-block h-[7px] w-[7px] rounded-full bg-accent" />
-            {slide.kicker}
-          </p>
-          <h1
-            className={`mt-5 font-display text-[2.15rem] font-bold leading-[1.06] tracking-[-0.01em] sm:text-[3rem] lg:text-[3.3rem] ${
-              light ? 'text-indigo' : 'text-paper'
-            }`}
-          >
-            {slide.title}
-          </h1>
-          {slide.description && (
-            <p className={`mt-5 max-w-md text-[15px] leading-relaxed ${light ? 'text-mauve' : 'text-lavender'}`}>
-              {slide.description}
-            </p>
-          )}
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            {slide.primary && (
-              <Button to={slide.primary.to} variant="cta" size="lg">
-                {slide.primary.label}
-              </Button>
-            )}
-            {slide.secondary && slide.secondary.to && (
-              <Button to={slide.secondary.to} variant={light ? 'outline' : 'outline-light'} size="lg">
-                {slide.secondary.label}
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {/* slide index + controls */}
-        <div
-          className={`mt-10 flex items-center justify-between gap-4 border-t pt-5 ${
-            light ? 'border-ink/10' : 'border-paper/15'
-          }`}
-        >
-          <p className={`font-mono text-[11px] tracking-[0.3em] tnum ${light ? 'text-ink/45' : 'text-paper/50'}`}>
-            {String(index + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
-          </p>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Choose slide">
-              {slides.map((s, i) => (
-                <button
-                  key={`${s.image}-${i}`}
-                  onClick={() => setIndex(i)}
-                  role="tab"
-                  aria-selected={i === index}
-                  aria-label={`Slide ${i + 1}`}
-                  className="grid h-6 place-items-center px-0.5"
-                >
-                  <span
-                    className={`block h-[2px] w-7 transition-colors sm:w-9 ${
-                      i === index
-                        ? 'bg-accent'
-                        : light
-                          ? 'bg-ink/20 hover:bg-ink/45'
-                          : 'bg-paper/25 hover:bg-paper/60'
-                    }`}
-                  />
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => go(-1)}
-                aria-label="Previous slide"
-                className={`grid h-10 w-10 place-items-center rounded border transition-colors ${
-                  light
-                    ? 'border-ink/20 text-indigo hover:border-indigo hover:bg-indigo hover:text-white'
-                    : 'border-paper/30 text-paper hover:border-paper hover:bg-paper hover:text-indigo'
-                }`}
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </button>
-              <button
-                onClick={() => go(1)}
-                aria-label="Next slide"
-                className={`grid h-10 w-10 place-items-center rounded border transition-colors ${
-                  light
-                    ? 'border-ink/20 text-indigo hover:border-indigo hover:bg-indigo hover:text-white'
-                    : 'border-paper/30 text-paper hover:border-paper hover:bg-paper hover:text-indigo'
-                }`}
-              >
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* photograph panel — Ken Burns zoom-out on the active slide */}
-      <div
-        className={`relative order-1 aspect-[4/3] overflow-hidden sm:aspect-[16/10] lg:order-2 lg:aspect-auto lg:h-full lg:min-h-[560px] ${
-          light ? 'bg-indigo-50' : 'bg-indigo-900'
-        }`}
-      >
+      {/* photograph — the entire frame, crossfading between slides */}
+      <div className="absolute inset-0">
         {slides.map((s, i) => (
           <div
             key={`${s.image}-${i}`}
@@ -217,17 +106,91 @@ export default function HeroCarousel() {
             />
           </div>
         ))}
-        {/* the scrim only bridges the gap where the photograph meets the copy
-            panel, so the photograph keeps its own contrast instead of being
-            washed into one flat block */}
+        {/* The indigo frame. Two gradients on one surface: a deep wash rising
+            from the bottom-left where the copy sits, and a soft top wash that
+            keeps the kicker and headline legible. Both fade to fully
+            transparent, so the photograph keeps its own contrast on the open
+            side and nothing terminates in a visible edge. */}
         <div
           aria-hidden="true"
-          className={`absolute inset-0 transition-opacity duration-700 ${
-            light
-              ? 'bg-gradient-to-t from-ink-900/20 via-transparent to-transparent lg:bg-gradient-to-r lg:from-white/30 lg:via-transparent lg:to-transparent'
-              : 'bg-gradient-to-t from-indigo-900/45 via-transparent to-transparent lg:bg-gradient-to-r lg:from-indigo lg:via-indigo/10 lg:to-transparent'
-          }`}
+          className="absolute inset-0 bg-gradient-to-t from-indigo-950 via-indigo-950/55 to-indigo-950/10 lg:bg-gradient-to-br lg:from-indigo-950 lg:via-indigo-950/40 lg:to-transparent"
         />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-indigo-950/75 via-indigo-950/10 to-transparent"
+        />
+      </div>
+
+      {/* copy — layered ON the photograph, never beside it, so no vertical seam */}
+      <div className="relative z-10 flex min-h-[560px] flex-col justify-between p-6 pb-9 sm:min-h-[620px] sm:p-10 lg:min-h-[660px] lg:p-16">
+        {/* keyed so every slide change re-runs the entrance animation */}
+        <div key={index}>
+          <p className="eyebrow flex items-center gap-3 text-paper/75">
+            <span aria-hidden="true" className="inline-block h-[7px] w-[7px] bg-accent-600" />
+            {slide.kicker}
+          </p>
+          <h1 className="mt-6 max-w-[16ch] font-display text-[clamp(2.25rem,5.4vw,4.25rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-white">
+            {slide.title}
+          </h1>
+          {slide.description && (
+            <p className="mt-6 max-w-lg text-base leading-relaxed text-paper/85 sm:text-lg">
+              {slide.description}
+            </p>
+          )}
+          {(slide.primary || slide.secondary) && (
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              {slide.primary && (
+                <Button to={slide.primary.to} variant="invert" size="lg">
+                  {slide.primary.label}
+                </Button>
+              )}
+              {slide.secondary && (
+                <Button to={slide.secondary.to} variant="outline-light" size="lg">
+                  {slide.secondary.label}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-14 flex items-end justify-between gap-6 border-t border-white/15 pt-6">
+          <p className="font-mono text-xs uppercase tracking-[0.3em] text-paper/60">
+            {String(index + 1).padStart(2, '0')}
+            <span className="mx-2 text-paper/35">/</span>
+            {String(slides.length).padStart(2, '0')}
+          </p>
+          <div className="flex items-center gap-5">
+            <div className="flex items-center gap-2">
+              {slides.map((s, i) => (
+                <button
+                  key={`${s.image}-dot-${i}`}
+                  onClick={() => setIndex(i)}
+                  aria-label={`Go to slide ${i + 1}`}
+                  aria-current={i === index}
+                  className={`h-[3px] w-9 transition-colors ${
+                    i === index ? 'bg-accent-600' : 'bg-white/25 hover:bg-white/60'
+                  }`}
+                />
+              ))}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => go(-1)}
+                aria-label="Previous slide"
+                className="grid h-10 w-10 place-items-center rounded border border-white/30 text-white transition-colors hover:border-white hover:bg-white hover:text-indigo"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <button
+                onClick={() => go(1)}
+                aria-label="Next slide"
+                className="grid h-10 w-10 place-items-center rounded border border-white/30 text-white transition-colors hover:border-white hover:bg-white hover:text-indigo"
+              >
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -23,16 +23,13 @@ export const site = {
   },
 
   /**
-   * heroTheme — the ONE panel treatment shared by every hero slide.
-   *   'light' → white panel, indigo type (the default: clean and airy)
-   *   'dark'  → deep-indigo panel, paper type
-   * This is deliberately global rather than per-slide. A per-slide panel made
-   * one slide look like it belonged to a different website, so the control now
-   * lives in Admin → Site Content → Panel style and themes the whole carousel.
+   * Every hero slide shares ONE treatment: a full-bleed photograph with the
+   * copy sitting on an indigo gradient frame, in white type. There is no
+   * per-slide panel any more — the old split layout put a hard vertical seam
+   * between the copy block and the photo, and that seam is what made the
+   * slides read as different websites. The frame is part of the component,
+   * not a setting.
    */
-  heroTheme: 'light',
-
-  /** The opening carousel. Every slide shares `heroTheme` above. */
   heroSlides: [
     {
       image: '/images/hero-welcome.jpg',
