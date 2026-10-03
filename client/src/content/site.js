@@ -23,16 +23,19 @@ export const site = {
   },
 
   /**
-   * heroSlides — the opening carousel. `theme` picks the copy-panel treatment:
-   *   'light' → paper panel, indigo type (clean, airy opening)
+   * heroTheme — the ONE panel treatment shared by every hero slide.
+   *   'light' → white panel, indigo type (the default: clean and airy)
    *   'dark'  → deep-indigo panel, paper type
-   * The FIRST slide defaults to 'light' so the very first thing a visitor
-   * meets is a clean white panel rather than a heavy dark block.
+   * This is deliberately global rather than per-slide. A per-slide panel made
+   * one slide look like it belonged to a different website, so the control now
+   * lives in Admin → Site Content → Panel style and themes the whole carousel.
    */
+  heroTheme: 'light',
+
+  /** The opening carousel. Every slide shares `heroTheme` above. */
   heroSlides: [
     {
       image: '/images/hero-welcome.jpg',
-      theme: 'light',
       kicker: 'National Service Scheme · MMMUT Gorakhpur',
       title: 'Service that moves beyond the campus.',
       description:

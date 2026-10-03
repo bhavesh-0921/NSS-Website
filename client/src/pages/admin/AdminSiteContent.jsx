@@ -29,6 +29,7 @@ export default function AdminSiteContent() {
       .then((res) => {
         if (!alive) return;
         setForm(res.site || {
+          heroTheme: fallback.heroTheme,
           heroSlides: fallback.heroSlides.map((s) => ({
             image: s.image, kicker: s.kicker, title: s.title, description: s.description,
             primary: s.primary, secondary: s.secondary || null,
@@ -192,6 +193,18 @@ export default function AdminSiteContent() {
         )}
       </div>
 
+      <div className="mt-8 rounded-3xl border border-lavender/60 bg-ink-50/60 p-6">
+        <Field
+          label="Panel style"
+          hint="Applies to every slide at once. Slides used to carry their own panel, which made one of them look like it belonged to a different site."
+        >
+          <Select value={form.heroTheme || 'light'} onChange={(e) => set({ heroTheme: e.target.value })}>
+            <option value="light">Light — white panel, indigo type</option>
+            <option value="dark">Deep — indigo panel, white type</option>
+          </Select>
+        </Field>
+      </div>
+
       <h2 className="mt-12 font-display text-lg font-bold text-ink">Hero slides ({form.heroSlides.length})</h2>
       {form.heroSlides.map((s, i) => (
         <div key={i} className="mt-4 rounded-3xl border border-lavender/60 bg-white p-6 shadow-card">
@@ -212,12 +225,6 @@ export default function AdminSiteContent() {
           </div>
           <div className="mt-4 grid gap-5">
             <ImageUploadField label="Photo" value={s.image} onChange={(url) => setSlide(i, { image: url })} hint="Wide photos look best (16:9 or wider)." />
-            <Field label="Panel style" hint="The first slide always opens light; override any slide here.">
-              <Select value={s.theme || (i === 0 ? 'light' : 'dark')} onChange={(e) => setSlide(i, { theme: e.target.value })}>
-                <option value="light">Light — white panel, indigo type</option>
-                <option value="dark">Deep — indigo panel, white type</option>
-              </Select>
-            </Field>
             <Field label="Kicker (small line above the title)">
               <Input value={s.kicker} onChange={(e) => setSlide(i, { kicker: e.target.value })} />
             </Field>

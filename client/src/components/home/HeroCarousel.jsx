@@ -9,11 +9,15 @@ const AUTOPLAY_MS = 8000;
  * Split hero: a copy panel (kicker, headline, CTAs, slide index) beside a
  * full-height photograph running a slow Ken Burns zoom-out.
  *
- * The panel is themed per slide. The FIRST slide opens on white — indigo
- * type, an airy clean panel — so the first thing a visitor meets is light
- * rather than a heavy dark block. Later slides use the deep-indigo panel,
- * which is where the brand lands hardest. An explicit `slide.theme` saved in
- * Admin → Site Content always wins over the positional default.
+ * The copy panel uses ONE treatment for every slide, resolved once from
+ * `site.heroTheme` — a clean white panel with indigo type, so the opening a
+ * visitor meets is light and airier rather than a heavy dark block. A single
+ * global setting (Admin → Site Content → Panel style) themes the whole
+ * carousel; it is deliberately NOT per-slide, because a per-slide panel is
+ * what made one slide look like it belonged to a different website.
+ *
+ * Only the photograph and the copy crossfade between slides, so the frame
+ * around them never jumps.
  *
  * Motion: both the Ken Burns zoom and the autoplay timer stand down when the
  * visitor has asked for reduced motion.
@@ -57,7 +61,7 @@ export default function HeroCarousel() {
   }, [slides]);
 
   const slide = slides[index];
-  const light = (slide.theme || (index === 0 ? 'light' : 'dark')) === 'light';
+  const light = (site.heroTheme || 'light') !== 'dark';
   const markLoaded = (src) => setLoaded((m) => (m[src] ? m : { ...m, [src]: true }));
 
   return (
