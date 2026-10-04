@@ -1,6 +1,6 @@
 # API Reference (Phase 1)
 
-Base URL: `http://localhost:4000/api` — all bodies are JSON. Authentication is a **httpOnly JWT cookie** set by the auth endpoints (also accepts `Authorization: Bearer <token>`). Roles: `student` < `volunteer` < `coordinator` < `admin`. Staff endpoints require `admin` or `coordinator` unless noted.
+Base URL: `http://localhost:4000/api` — all bodies are JSON. Authentication is a **httpOnly JWT cookie** set by the auth endpoints (also accepts `Authorization: Bearer <token>`). Roles: `student`, `faculty`, `admin` — `faculty` and `student` are one member tier with identical access, and only `admin` reaches the admin endpoints.
 
 ## Auth — `/auth`
 
@@ -64,7 +64,7 @@ Base URL: `http://localhost:4000/api` — all bodies are JSON. Authentication is
 |---|---|---|
 | GET | `/leaderboard?range=monthly\|semester\|yearly\|overall&limit=` | Entries: rank, name, branch, year, points, verified activities. **No money fields.** `me` included when authed |
 
-## Admin/Coordinator — `/admin` (staff; * = admin only)
+## Admin — `/admin` (admin only)
 
 | Method | Path | Description |
 |---|---|---|

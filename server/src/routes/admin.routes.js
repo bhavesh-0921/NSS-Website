@@ -21,9 +21,10 @@ const { getPlatformStats, setStatOverrides, STAT_KEYS } = require('../services/s
 const { toCSV } = require('../utils/csv');
 const mongoose = require('mongoose');
 
-// Every admin/coordinator route below requires a signed-in staff role.
+// Every admin route below requires the `admin` role. `faculty` and `student` are
+// the same member tier and deliberately do NOT get operations-console access.
 // The role is read from the DB in requireAuth — never from the client.
-router.use(requireAuth, requireRole('admin', 'coordinator'));
+router.use(requireAuth, requireRole('admin'));
 
 const escapeRegex = (s = '') => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const slugify = (s = '') =>
@@ -57,7 +58,8 @@ router.get('/overview', asyncHandler(async (_req, res) => {
     contributions, pendingVerification, verifiedContributions, activeCampaigns,
   ] = await Promise.all([
     User.countDocuments(),
-    User.countDocuments({ role: 'student' }),
+    // `faculty` and `student` are one member tier, so both count as members here.
+    User.countDocuments({ role: { $in: ['student', 'faculty'] } }),
     Event.countDocuments({ isCancelled: false }),
     Event.countDocuments({ isCancelled: false, endDate: { $gte: now } }),
     Registration.countDocuments({ status: 'registered' }),

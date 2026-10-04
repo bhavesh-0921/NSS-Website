@@ -18,7 +18,7 @@ router.post('/:id/payment', requireAuth, asyncHandler(async (req, res) => {
   if (!contribution) throw ApiError.notFound('Contribution not found');
 
   const isOwner = String(contribution.student) === String(req.user._id);
-  const isStaff = req.user.role === 'admin' || req.user.role === 'coordinator';
+  const isStaff = req.user.role === 'admin';
   if (!isOwner && !isStaff) throw ApiError.forbidden('You can only confirm your own contributions');
 
   if (contribution.type !== 'monetary') throw ApiError.badRequest('This is not a monetary contribution');

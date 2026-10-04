@@ -47,7 +47,9 @@ export function AuthProvider({ children }) {
     return r.user;
   }, []);
 
-  const isStaff = Boolean(user && (user.role === 'admin' || user.role === 'coordinator'));
+  // Only `admin` reaches the operations console. `faculty` and `student` are the
+  // same member tier, so neither is staff.
+  const isStaff = Boolean(user && user.role === 'admin');
 
   return (
     <AuthContext.Provider value={{ user, loading, loginGoogle, loginSupabase, loginDev, logout, updateProfile, isStaff }}>

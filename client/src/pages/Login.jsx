@@ -191,7 +191,7 @@ export default function Login() {
     const user = await loginSupabase(accessToken);
     // Staff land straight in the operations console; students go to their
     // service record where they can register for events and campaigns.
-    const staffHome = user?.role === 'admin' || user?.role === 'coordinator' ? '/admin' : '/student';
+    const staffHome = user?.role === 'admin' ? '/admin' : '/student';
     navigate(params.get('next') || staffHome, { replace: true });
   }
 

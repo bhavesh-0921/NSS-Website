@@ -10,6 +10,7 @@
     "seed": "node src/seed/seed.js",
     "purge": "node src/seed/seed.js --purge",
     "sync-admins": "node scripts/sync-admins.js",
+    "migrate-roles": "node scripts/migrate-roles.js",
     "smoke": "node scripts/smoke.js"
   },
   "dependencies": {

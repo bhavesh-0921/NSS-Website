@@ -24,7 +24,7 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <StatTile icon={ClipboardCheck} tone="amber" label="Attendance to verify" value={counts.pendingAttendance} hint="Past events" to="/admin/events" />
         <StatTile icon={PackageSearch} tone="red" label="Contributions to verify" value={counts.pendingVerification} to="/admin/contributions" />
-        <StatTile icon={Users} tone="ink" label="Registered students" value={counts.students} to="/admin/students" />
+        <StatTile icon={Users} tone="ink" label="Students & faculty" value={counts.students} to="/admin/students" />
         <StatTile icon={CalendarCheck2} tone="green" label="Registrations (live)" value={counts.registrations} to="/admin/events" />
         <StatTile icon={ScrollText} tone="violet" label="Contributions total" value={counts.contributions} to="/admin/contributions" />
       </div>

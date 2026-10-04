@@ -7,7 +7,10 @@ import Avatar from '../../components/ui/Avatar';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 
-const ROLES = ['student', 'volunteer', 'coordinator', 'admin'];
+// Mirrors `ROLES` in server/src/models/User.js — the server validates against its
+// own copy, so the two must stay in step. `faculty` and `student` carry identical
+// access; only the label differs.
+const ROLES = ['student', 'faculty', 'admin'];
 
 export default function AdminStudents() {
   const { user } = useAuth();

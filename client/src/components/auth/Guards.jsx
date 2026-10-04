@@ -31,7 +31,7 @@ export function RequireRole({ children }) {
         </div>
         <h1 className="font-display text-2xl font-bold text-ink">Staff access only</h1>
         <p className="max-w-md text-sm text-mauve">
-          Your account ({user.email}) does not have coordinator or admin rights. If you are on the NSS core team, ask an
+          Your account ({user.email}) does not have admin rights. If you run the NSS core team, ask an
           existing admin to add your email to <code className="rounded bg-ink-50 px-1.5 py-0.5 font-mono text-xs">ADMIN_EMAILS</code>.
         </p>
         <Button to="/">Back to home</Button>

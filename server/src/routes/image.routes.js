@@ -18,9 +18,9 @@ router.get('/:id', asyncHandler(async (req, res) => {
   res.send(doc.data);
 }));
 
-// Upload (admin/coordinator only). Body: { dataUrl, filename? } — a data URL
+// Upload (admin only). Body: { dataUrl, filename? } — a data URL
 // produced by the browser (already canvas-compressed on the client side).
-router.post('/', requireAuth, requireRole('admin', 'coordinator'), asyncHandler(async (req, res) => {
+router.post('/', requireAuth, requireRole('admin'), asyncHandler(async (req, res) => {
   const { dataUrl, filename } = req.body || {};
   if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
     throw ApiError.badRequest('Send an image as a data URL (data:image/...)');
