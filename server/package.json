@@ -11,7 +11,9 @@
     "purge": "node src/seed/seed.js --purge",
     "sync-admins": "node scripts/sync-admins.js",
     "migrate-roles": "node scripts/migrate-roles.js",
-    "smoke": "node scripts/smoke.js"
+    "seed:aayansh": "node scripts/seed-aayansh.js",
+    "smoke": "node scripts/smoke.js",
+    "smoke:donations": "node scripts/smoke-donations.js"
   },
   "dependencies": {
     "cookie-parser": "^1.4.6",

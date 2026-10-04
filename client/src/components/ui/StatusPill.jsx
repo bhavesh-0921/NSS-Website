@@ -19,6 +19,10 @@ const MAP = {
   failed: { label: 'Payment failed', cls: 'bg-red-50 text-red-800 border-red-800/25' },
   present: { label: 'Present', cls: 'bg-emerald-50 text-emerald-800 border-emerald-800/25' },
   absent: { label: 'Absent', cls: 'bg-red-50 text-red-800 border-red-800/25' },
+
+  // AAYANSH'26 donation pipeline
+  submitted: { label: 'Awaiting review', cls: 'bg-amber-50 text-amber-800 border-amber-800/25' },
+  allotted: { label: 'Slot allotted', cls: 'bg-indigo-50 text-indigo-700 border-indigo-700/25' },
 };
 
 export default function StatusPill({ status, label, className = '' }) {

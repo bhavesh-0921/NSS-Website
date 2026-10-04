@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, Clock, HeartHandshake, Info, MapPin, Ticket, UserCheck, Users } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Clock, HeartHandshake, IndianRupee, Info, MapPin, Package, Ticket, UserCheck, Users } from 'lucide-react';
 import useApi from '../hooks/useApi';
 import { eventsApi } from '../api/endpoints';
 import { useAuth } from '../context/AuthContext';
@@ -159,6 +159,51 @@ export default function EventDetail() {
 
           {/* sidebar */}
           <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
+            {/* AAYANSH'26 — the donation drive. Sits above registration because
+                for this event, giving IS the way to take part. */}
+            {event.donation?.enabled && (
+              <div className="overflow-hidden border border-accent-200 bg-accent-50/50">
+                <div className="bg-accent-600 px-6 py-3">
+                  <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-white">
+                    Donation drive open
+                  </p>
+                </div>
+                <div className="p-6">
+                  <h2 className="font-display text-xl font-bold text-ink">
+                    {event.donation.headline || 'Give what you can — money or materials.'}
+                  </h2>
+                  <p className="mt-2.5 text-sm leading-relaxed text-ink/70">
+                    {event.donation.intro ||
+                      'Donate any amount online, or pledge stationery items for students who need them.'}
+                  </p>
+
+                  <div className="mt-5 space-y-2.5">
+                    {event.donation.acceptsMoney !== false && (
+                      <Button to={`/events/${slug}/donate`} variant="cta" size="lg" className="w-full">
+                        <IndianRupee className="h-4 w-4" /> Donate money
+                      </Button>
+                    )}
+                    {event.donation.acceptsItems !== false && (
+                      <Button to={`/events/${slug}/donate`} variant="outline" size="lg" className="w-full">
+                        <Package className="h-4 w-4" /> {event.donation.itemsLabel || 'Donate stationery'}
+                      </Button>
+                    )}
+                    <Link
+                      to={`/events/${slug}/donate/status`}
+                      className="block pt-1 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-ink/50 underline decoration-ink/20 underline-offset-4 transition hover:text-accent-700 hover:decoration-accent-600"
+                    >
+                      Already donated? Check your status
+                    </Link>
+                  </div>
+
+                  <p className="mt-5 border-t border-accent-200 pt-4 text-[11px] leading-relaxed text-mauve">
+                    No sign-in needed. You will get a reference number, and the NSS team will message you on WhatsApp with
+                    the collection details.
+                  </p>
+                </div>
+              </div>
+            )}
+
             <div className="card p-6">
               <dl className="space-y-4 text-sm">
                 <div className="flex gap-3">

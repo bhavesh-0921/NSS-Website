@@ -5,6 +5,7 @@ const Event = require('../models/Event');
 const Registration = require('../models/Registration');
 const Campaign = require('../models/Campaign');
 const Contribution = require('../models/Contribution');
+const Donation = require('../models/Donation');
 const ImpactRecord = require('../models/ImpactRecord');
 const Recognition = require('../models/Recognition');
 const AuditLog = require('../models/AuditLog');
@@ -19,6 +20,7 @@ const { awardImpact, invalidateRuleCache } = require('../services/impact.service
 const { awardReferralsForSource } = require('../services/referral.service');
 const { getPlatformStats, setStatOverrides, STAT_KEYS } = require('../services/stats.service');
 const { toCSV } = require('../utils/csv');
+const { buildReminder } = require('../services/whatsapp.service');
 const mongoose = require('mongoose');
 
 // Every admin route below requires the `admin` role. `faculty` and `student` are
@@ -104,6 +106,22 @@ const eventBodySchema = z.object({
   registrationDeadline: optionalDate.optional().default(null),
   isCancelled: z.coerce.boolean().optional().default(false),
   tags: z.array(z.string()).optional().default([]),
+  donation: z.object({
+    enabled: z.coerce.boolean().optional().default(false),
+    headline: z.string().trim().max(200).optional().default(''),
+    intro: z.string().trim().max(2000).optional().default(''),
+    acceptsMoney: z.coerce.boolean().optional().default(true),
+    minAmount: z.coerce.number().min(1).optional().default(10),
+    maxAmount: z.coerce.number().min(1).optional().default(100000),
+    suggestedAmounts: z.array(z.coerce.number().min(1)).optional().default([]),
+    acceptsItems: z.coerce.boolean().optional().default(true),
+    itemsLabel: z.string().trim().max(80).optional().default('Stationery items'),
+    itemsPlaceholder: z.string().trim().max(300).optional().default(''),
+    collectionPlaces: z.array(z.string().trim().max(200)).optional().default([]),
+    collectionWindows: z.array(z.string().trim().max(120)).optional().default([]),
+    volunteerPrompt: z.string().trim().max(200).optional().default(''),
+    receiptNote: z.string().trim().max(500).optional().default(''),
+  }).optional(),
 });
 
 router.get('/events', asyncHandler(async (_req, res) => {
@@ -363,6 +381,137 @@ router.patch('/campaigns/:id', validate(campaignSchema.partial()), asyncHandler(
   await campaign.save();
   await logAudit({ actor: req.user._id, action: 'campaign.update', entityType: 'campaign', entityId: campaign._id, previousState, newState: { name: campaign.name } });
   res.json({ campaign });
+}));
+
+/* ---------------------------------- donations --------------------------------- */
+// The AAYANSH'26 pipeline the NSS team works by hand:
+//   allot (date + time + place, hands back a WhatsApp link) → received → or reject
+
+router.get('/donations', asyncHandler(async (req, res) => {
+  const { event: eventSlug, type, status, q } = req.query;
+  const filter = {};
+  if (eventSlug && eventSlug !== 'all') {
+    const event = await Event.findOne({ slug: eventSlug });
+    if (!event) throw ApiError.notFound('Event not found');
+    filter.event = event._id;
+  }
+  if (type && type !== 'all') filter.type = type;
+  if (status && status !== 'all') filter.status = status;
+  if (q) {
+    const rx = new RegExp(escapeRegex(String(q)), 'i');
+    filter.$or = [
+      { reference: rx },
+      { 'donor.name': rx },
+      { 'donor.rollNo': rx },
+      { 'donor.mobile': rx },
+      { 'donor.email': rx },
+      { 'volunteer.name': rx },
+      { 'volunteer.rollNo': rx },
+    ];
+  }
+
+  const items = await Donation.find(filter).populate('event', 'slug title').sort({ createdAt: -1 }).limit(300);
+
+  const [agg] = await Donation.aggregate([
+    ...(filter.event ? [{ $match: { event: filter.event } }] : []),
+    {
+      $group: {
+        _id: null,
+        total: { $sum: 1 },
+        funds: { $sum: { $cond: [{ $eq: ['$payment.status', 'paid'] }, '$amount', 0] } },
+        submitted: { $sum: { $cond: [{ $eq: ['$status', 'submitted'] }, 1, 0] } },
+        allotted: { $sum: { $cond: [{ $eq: ['$status', 'allotted'] }, 1, 0] } },
+        received: { $sum: { $cond: [{ $eq: ['$status', 'received'] }, 1, 0] } },
+        rejected: { $sum: { $cond: [{ $eq: ['$status', 'rejected'] }, 1, 0] } },
+        itemsReceived: { $sum: { $cond: [{ $eq: ['$status', 'received'] }, { $ifNull: ['$itemCount', 0] }, 0] } },
+      },
+    },
+  ]);
+
+  res.json({
+    items,
+    total: items.length,
+    stats: {
+      total: agg?.total || 0,
+      fundsRaised: agg?.funds || 0,
+      submitted: agg?.submitted || 0,
+      allotted: agg?.allotted || 0,
+      received: agg?.received || 0,
+      rejected: agg?.rejected || 0,
+      itemsReceived: agg?.itemsReceived || 0,
+    },
+  });
+}));
+
+const donationActionSchema = z.object({
+  action: z.enum(['allot', 'mark-reminder-sent', 'receive', 'reject', 'note']),
+  date: optionalDate,
+  time: z.string().trim().max(60).optional().default(''),
+  place: z.string().trim().max(200).optional().default(''),
+  instructions: z.string().trim().max(500).optional().default(''),
+  reason: z.string().trim().max(300).optional().default(''),
+  adminNotes: z.string().trim().max(1000).optional(),
+});
+
+router.patch('/donations/:id', validate(donationActionSchema), asyncHandler(async (req, res) => {
+  const donation = await Donation.findById(req.params.id).populate('event', 'slug title');
+  if (!donation) throw ApiError.notFound('Donation not found');
+
+  const { action, date, time, place, instructions, reason, adminNotes } = req.body;
+  const previousState = { status: donation.status, allotted: donation.allotment?.date || null };
+
+  if (action === 'allot') {
+    if (donation.status === 'received') throw ApiError.badRequest('This donation is already marked received');
+    if (donation.status === 'rejected') throw ApiError.badRequest('This donation was rejected — undo that first');
+    if (!date) throw ApiError.badRequest('Pick a collection date');
+    if (!time) throw ApiError.badRequest('Pick a collection time');
+    if (!place) throw ApiError.badRequest('Pick a collection place');
+
+    donation.allotment = { date, time, place, instructions, allottedBy: req.user._id, allottedAt: new Date() };
+    donation.status = 'allotted';
+    // Re-allocating invalidates the old reminder — the donor must be told again.
+    donation.reminder = { sentAt: null, channel: '', note: 'Re-allotted — reminder needs resending' };
+  } else if (action === 'mark-reminder-sent') {
+    if (!donation.allotment?.date) throw ApiError.badRequest('Allot a date and place before sending the reminder');
+    donation.reminder = { sentAt: new Date(), channel: 'whatsapp', note: '' };
+  } else if (action === 'receive') {
+    if (donation.status === 'received') throw ApiError.badRequest('Already marked received');
+    if (donation.status === 'rejected') throw ApiError.badRequest('This donation was rejected');
+    if (donation.type === 'items' && !donation.allotment?.date) {
+      throw ApiError.badRequest('Allot a collection slot before marking the items received');
+    }
+    donation.status = 'received';
+    donation.receivedBy = req.user._id;
+    donation.receivedAt = new Date();
+  } else if (action === 'reject') {
+    if (donation.status === 'received') throw ApiError.badRequest('This donation is already received — undo that first');
+    if (!reason) throw ApiError.badRequest('Give a reason so the donor can be told');
+    donation.status = 'rejected';
+    donation.rejectReason = reason;
+  } else if (action === 'note') {
+    if (adminNotes === undefined) throw ApiError.badRequest('No note supplied');
+    donation.adminNotes = adminNotes;
+  }
+
+  await donation.save();
+
+  // Hand the admin a ready-to-send WhatsApp link whenever a slot exists, so the
+  // reminder is one tap away instead of retyped by hand.
+  let reminder = null;
+  if (donation.allotment?.date && donation.status !== 'rejected') {
+    reminder = buildReminder(donation, donation.event?.title);
+  }
+
+  await logAudit({
+    actor: req.user._id,
+    entityType: 'donation',
+    entityId: donation._id,
+    action: `donation.${action}`,
+    previousState,
+    newState: { status: donation.status, reference: donation.reference, allotted: donation.allotment?.date || null },
+  });
+
+  res.json({ donation, reminder });
 }));
 
 /* ------------------------------- report archive ------------------------------ */
@@ -803,6 +952,42 @@ router.get('/export/:what', asyncHandler(async (req, res) => {
       DropOffLocation: c.dropOffLocation, CollectionStatus: c.collectionStatus, ScheduledSlot: c.scheduledSlot,
       CollectedBy: c.collectedBy, VerificationStatus: c.verificationStatus, ReferrerEmail: c.referrerEmail,
       VolunteerRole: c.volunteerRole, CreatedAt: c.createdAt?.toISOString?.() || '', VerifiedAt: c.verifiedAt?.toISOString?.() || '',
+    }));
+  } else if (what === 'donations') {
+    const filter = {};
+    if (campaignSlug && campaignSlug !== 'all') {
+      const event = await Event.findOne({ slug: campaignSlug });
+      if (event) filter.event = event._id;
+    }
+    const items = await Donation.find(filter).populate('event', 'name slug');
+    rows = items.map((d) => ({
+      Reference: d.reference,
+      Event: d.event?.name,
+      Type: d.type === 'monetary' ? 'Monetary' : 'Stationery items',
+      Name: d.donor?.name,
+      Branch: d.donor?.branch,
+      RollNo: d.donor?.rollNo,
+      Mobile: d.donor?.mobile,
+      Email: d.donor?.email,
+      Amount: d.amount ?? '',
+      Items: d.itemsText,
+      ItemCount: d.itemCount ?? '',
+      PaymentStatus: d.payment?.status,
+      TransactionRef: d.payment?.reference,
+      Status: d.status,
+      CollectionDate: d.allotment?.date ? new Date(d.allotment.date).toISOString() : '',
+      CollectionTime: d.allotment?.time,
+      CollectionPlace: d.allotment?.place,
+      Instructions: d.allotment?.instructions,
+      ReminderSentAt: d.reminder?.sentAt ? new Date(d.reminder.sentAt).toISOString() : '',
+      ReceivedAt: d.receivedAt ? new Date(d.receivedAt).toISOString() : '',
+      VolunteerName: d.volunteer?.name,
+      VolunteerBranch: d.volunteer?.branch,
+      VolunteerRollNo: d.volunteer?.rollNo,
+      VolunteerMobile: d.volunteer?.mobile,
+      RejectReason: d.rejectReason,
+      AdminNotes: d.adminNotes,
+      CreatedAt: d.createdAt?.toISOString?.() || '',
     }));
   } else if (what === 'impact-records') {
     const items = await ImpactRecord.find().populate('student', 'name email studentId branch year');

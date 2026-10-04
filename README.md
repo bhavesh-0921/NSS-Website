@@ -42,10 +42,96 @@ Dev login only exists while `ENABLE_DEV_LOGIN=true` (dev default). In production
 
 ```bash
 # with the API running:
-cd server && npm run smoke
+cd server && npm run smoke            # the core platform journeys
+cd server && npm run smoke:donations  # the AAYANSH'26 donation pipeline
 ```
 
-This runs 50 end-to-end checks: the open sign-up policy, auth guards, event registration with referral rules, the full AAYANSH physical pickup → receive → verify pipeline, mock payment auto-verification, impact points, leaderboard, CSV exports and recognitions. The suite **provisions its own campaign and event**, so it passes against an empty database (no demo seed required).
+`npm run smoke` runs 50 end-to-end checks: the open sign-up policy, auth guards, event registration with referral rules, the physical pickup → receive → verify pipeline, mock payment auto-verification, impact points, leaderboard, CSV exports and recognitions.
+
+`npm run smoke:donations` runs 88 checks over the donation drive: field validation, the two-factor pledge lookup, the admin allot → WhatsApp reminder → received pipeline, the rule that items cannot be received before a slot exists, mock-gateway payments, permissions, filters and the CSV export. It needs the AAYANSH event to exist:
+
+```bash
+cd server && npm run seed:aayansh   # idempotent — safe to re-run
+```
+
+Both suites provision their own data and are safe to run repeatedly.
+
+---
+
+## AAYANSH'26 — the donation drive
+
+A **monetary + stationery** donation drive for a donation-enabled event. It is
+deliberately separate from the older Campaign/Contribution engine: that one
+requires a signed-in portal account, while this one is a walk-in form where the
+donor's own typed details are the record.
+
+### Routes
+
+| Route | Who | What |
+|---|---|---|
+| `/events/aayansh-26` | public | event page with the donation block |
+| `/events/aayansh-26/donate` | public | the pledge form (no sign-in) |
+| `/events/aayansh-26/donate/status` | public | track a pledge (reference + mobile) |
+| `/admin/donations` | admin | the pledge desk — allot, remind, approve, export |
+| `/admin/events` → edit event | admin | donation settings, or tick "accepts donations" |
+
+### The two donation types
+
+- **Money** — any amount between the configured min and max. Creates a gateway
+  order; the signature is verified server-side before the pledge is marked paid.
+  Payment confirmation is idempotent, so a double-tap cannot double-count.
+- **Stationery** — free text (what was pledged) plus an optional item count. No
+  payment. The pledge waits for admin review.
+
+### The pipeline
+
+```
+pledge submitted
+   → admin allots date + time + place
+   → admin sends the WhatsApp reminder (wa.me link, logged)
+   → student hands the items over
+   → admin marks received          (donation counted)
+```
+
+Reject is available at any point before "received", with a reason the donor can
+read. Items **cannot** be marked received before a slot exists. Re-allocating a
+slot clears the reminder flag, because the donor has to be told again.
+
+### The volunteer credit
+
+Optional, and all-or-nothing: name / branch / roll number / mobile. Captured as
+plain text, not a User reference — the volunteer may never have a portal
+account. It is written into the CSV export so recognition can be done at the end
+of the drive.
+
+### WhatsApp
+
+The platform does **not** send messages. After a slot is allotted the API returns
+a ready-to-send `https://wa.me/...` link with the date, time, place and
+reference already written into the body; the admin taps it, WhatsApp opens on the
+cell's own number, and "Mark reminder sent" records it so nobody sends the same
+reminder twice. To move to true automation later, `server/src/services/whatsapp.service.js`
+is the only file to change.
+
+### Privacy
+
+A pledge is looked up by **reference + mobile** (two factors), so a guessed
+reference cannot expose someone else's details. The public payload
+(`toPublicJSON`) deliberately omits payment references, internal admin notes and
+reject reasons for pledges that are still in progress.
+
+### Enabling it on another event
+
+In **Admin → Events → edit**, tick "This event accepts donations" and set the
+headline, amounts, collection places and time windows. Nothing else is needed —
+`server/scripts/seed-aayansh.js` just does that once for AAYANSH.
+
+### Testing
+
+```bash
+cd server && npm run seed:aayansh
+cd server && npm run smoke:donations    # 88 checks
+```
 
 ---
 

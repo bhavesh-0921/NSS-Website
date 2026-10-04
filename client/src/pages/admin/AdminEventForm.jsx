@@ -31,6 +31,25 @@ const toLocalInput = (d) => {
   return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
 };
 
+// Mirrors the server defaults, so ticking the box produces a complete, valid
+// donation config instead of a half-filled one the API would reject.
+const DONATION_DEFAULT = {
+  enabled: true,
+  headline: 'Give what you can — money or materials.',
+  intro: '',
+  acceptsMoney: true,
+  minAmount: 10,
+  maxAmount: 100000,
+  suggestedAmounts: [100, 250, 500, 1000],
+  acceptsItems: true,
+  itemsLabel: 'Stationery items',
+  itemsPlaceholder: 'e.g. 20 notebooks, 15 pens, 10 geometry boxes',
+  collectionPlaces: [],
+  collectionWindows: [],
+  volunteerPrompt: 'A student volunteer who encouraged you? (optional)',
+  receiptNote: '',
+};
+
 const EMPTY = {
   title: '', category: 'Education', startDate: '', endDate: '', location: 'MMMUT Campus, Gorakhpur',
   capacity: 0, image: '/images/hero-welcome.jpg', description: '', longDescription: '', whyItMatters: '',
@@ -168,6 +187,169 @@ export default function AdminEventForm() {
               <Input type="datetime-local" value={f.registrationDeadline} onChange={(e) => set({ registrationDeadline: e.target.value })} />
             </Field>
           </div>
+        </div>
+
+        {/* AAYANSH'26 — the donation drive settings. Everything the cell needs to run
+            the drive lives here; the pledge list itself is under Admin → Donations. */}
+        <div className="space-y-5 rounded-2xl border border-accent-100 bg-accent-50/40 p-5 sm:p-6">
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={f.donation?.enabled || false}
+              onChange={(e) => set({ donation: { ...DONATION_DEFAULT, ...f.donation, enabled: e.target.checked } })}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-accent-600"
+            />
+            <span>
+              <span className="text-sm font-semibold text-ink">This event accepts donations</span>
+              <span className="mt-1 block text-xs leading-relaxed text-mauve">
+                Turns this into a donation drive: a public pledge form (money or items), the pledge desk in the admin
+                console, collection slots and WhatsApp reminders. Leave unticked for a normal event.
+              </span>
+            </span>
+          </label>
+
+          {f.donation?.enabled && (
+            <div className="space-y-4 border-t border-accent-100 pt-5">
+              <Field label="Headline" hint="Shown above the donation buttons on the event page.">
+                <Input
+                  value={f.donation.headline || ''}
+                  onChange={(e) => set({ donation: { ...f.donation, headline: e.target.value } })}
+                  placeholder="e.g. Give what you can — money or materials."
+                />
+              </Field>
+              <Field label="Intro" hint="A sentence or two on where the donations go.">
+                <Textarea
+                  rows={2}
+                  value={f.donation.intro || ''}
+                  onChange={(e) => set({ donation: { ...f.donation, intro: e.target.value } })}
+                  placeholder="e.g. Every contribution goes towards study material for students in need across Gorakhpur."
+                />
+              </Field>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold text-ink">
+                  <input
+                    type="checkbox"
+                    checked={f.donation.acceptsMoney !== false}
+                    onChange={(e) => set({ donation: { ...f.donation, acceptsMoney: e.target.checked } })}
+                    className="h-4 w-4 accent-accent-600"
+                  />
+                  Accept money
+                </label>
+                <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold text-ink">
+                  <input
+                    type="checkbox"
+                    checked={f.donation.acceptsItems !== false}
+                    onChange={(e) => set({ donation: { ...f.donation, acceptsItems: e.target.checked } })}
+                    className="h-4 w-4 accent-accent-600"
+                  />
+                  Accept stationery items
+                </label>
+              </div>
+
+              {f.donation.acceptsMoney !== false && (
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Field label="Minimum amount (₹)">
+                    <Input
+                      type="number"
+                      min="1"
+                      value={f.donation.minAmount ?? 10}
+                      onChange={(e) => set({ donation: { ...f.donation, minAmount: Number(e.target.value) || 10 } })}
+                    />
+                  </Field>
+                  <Field label="Maximum amount (₹)">
+                    <Input
+                      type="number"
+                      min="1"
+                      value={f.donation.maxAmount ?? 100000}
+                      onChange={(e) => set({ donation: { ...f.donation, maxAmount: Number(e.target.value) || 100000 } })}
+                    />
+                  </Field>
+                  <Field label="Quick-pick amounts" hint="Comma separated, e.g. 100, 250, 500">
+                    <Input
+                      value={(f.donation.suggestedAmounts || []).join(', ')}
+                      onChange={(e) =>
+                        set({
+                          donation: {
+                            ...f.donation,
+                            suggestedAmounts: e.target.value.split(',').map((s) => Number(s.trim())).filter((n) => Number.isFinite(n) && n > 0),
+                          },
+                        })
+                      }
+                      placeholder="100, 250, 500, 1000"
+                    />
+                  </Field>
+                </div>
+              )}
+
+              {f.donation.acceptsItems !== false && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Items label">
+                    <Input
+                      value={f.donation.itemsLabel || ''}
+                      onChange={(e) => set({ donation: { ...f.donation, itemsLabel: e.target.value } })}
+                      placeholder="Stationery items"
+                    />
+                  </Field>
+                  <Field label="Items input placeholder">
+                    <Input
+                      value={f.donation.itemsPlaceholder || ''}
+                      onChange={(e) => set({ donation: { ...f.donation, itemsPlaceholder: e.target.value } })}
+                      placeholder="e.g. 20 notebooks, 15 pens"
+                    />
+                  </Field>
+                </div>
+              )}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Collection places" hint="One per line. One-tap options when allotting a slot.">
+                  <Textarea
+                    rows={3}
+                    value={(f.donation.collectionPlaces || []).join('\n')}
+                    onChange={(e) =>
+                      set({
+                        donation: {
+                          ...f.donation,
+                          collectionPlaces: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                        },
+                      })
+                    }
+                    placeholder={'NSS Office, Block C\nHostel Gate 2'}
+                  />
+                </Field>
+                <Field label="Collection time windows" hint="One per line. Optional quick-picks.">
+                  <Textarea
+                    rows={3}
+                    value={(f.donation.collectionWindows || []).join('\n')}
+                    onChange={(e) =>
+                      set({
+                        donation: {
+                          ...f.donation,
+                          collectionWindows: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                        },
+                      })
+                    }
+                    placeholder={'11:00 AM – 2:00 PM\n4:00 PM – 6:00 PM'}
+                  />
+                </Field>
+              </div>
+
+              <Field label="Volunteer prompt" hint="The line above the optional 'who inspired you' block.">
+                <Input
+                  value={f.donation.volunteerPrompt || ''}
+                  onChange={(e) => set({ donation: { ...f.donation, volunteerPrompt: e.target.value } })}
+                  placeholder="A student volunteer who encouraged you? (optional)"
+                />
+              </Field>
+
+              <Field label="Note shown on the receipt" hint="Optional.">
+                <Input
+                  value={f.donation.receiptNote || ''}
+                  onChange={(e) => set({ donation: { ...f.donation, receiptNote: e.target.value } })}
+                />
+              </Field>
+            </div>
+          )}
         </div>
 
         {save.error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">{save.error}</p>}

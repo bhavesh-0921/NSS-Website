@@ -19,6 +19,37 @@ const eventSchema = new mongoose.Schema(
     registrationDeadline: { type: Date, default: null },
     isCancelled: { type: Boolean, default: false },
     tags: [{ type: String }], // related initiative slugs, e.g. 'aayansh'
+
+    // AAYANSH'26 — the public donation drive. An event with `donation.enabled`
+    // shows a "Donate" block on its page and accepts pledges through
+    // /api/donations. Events without it keep the ordinary registration flow,
+    // so switching this off restores an event to a plain event with one field.
+    donation: {
+      enabled: { type: Boolean, default: false },
+      headline: { type: String, default: 'Give what you can — money or materials.' },
+      intro: { type: String, default: '' },
+      // monetary
+      acceptsMoney: { type: Boolean, default: true },
+      minAmount: { type: Number, default: 10 },
+      maxAmount: { type: Number, default: 100000 },
+      suggestedAmounts: { type: [{ type: Number }], default: [] },
+      // stationery / material items
+      acceptsItems: { type: Boolean, default: true },
+      itemsLabel: { type: String, default: 'Stationery items' },
+      itemsPlaceholder: {
+        type: String,
+        default: 'e.g. 20 notebooks, 15 pens, 10 geometry boxes, 5 erasers',
+      },
+      // collection logistics the admin allots per donor
+      collectionPlaces: { type: [{ type: String }], default: [] },
+      collectionWindows: { type: [{ type: String }], default: [] },
+      // shown on the donate form; lets the team name the people donors can credit
+      volunteerPrompt: {
+        type: String,
+        default: 'A student volunteer who encouraged you? (optional)',
+      },
+      receiptNote: { type: String, default: '' },
+    },
     report: {
       summary: { type: String, default: '' },
       objectives: { type: String, default: '' },

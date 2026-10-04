@@ -41,6 +41,19 @@ export const campaignApi = {
   confirmPayment: (id, body) => request(`/contributions/${id}/payment`, { method: 'POST', body }),
 };
 
+/**
+ * AAYANSH'26 public donation drive. No sign-in — the donor's own details on the
+ * form are the record, and their reference + mobile are the key to check status.
+ */
+export const donationApi = {
+  config: (slug) => request(`/donations/${slug}/config`),
+  pledge: (slug, body) => request(`/donations/${slug}/pledge`, { method: 'POST', body }),
+  confirmPayment: (slug, reference, body) =>
+    request(`/donations/${slug}/pledge/${reference}/payment`, { method: 'POST', body }),
+  track: (slug, reference, mobile) =>
+    request(`/donations/${slug}/pledge/${reference}?mobile=${encodeURIComponent(mobile)}`),
+};
+
 export const leaderboardApi = {
   get: (range = 'overall') => request(`/leaderboard?range=${range}`),
 };
@@ -61,6 +74,9 @@ export const adminApi = {
   campaignOverview: (slug) => request(`/admin/campaigns/${slug}/overview`),
   contributions: (query = '') => request(`/admin/contributions${query}`),
   contributionAction: (id, body) => request(`/admin/contributions/${id}`, { method: 'PATCH', body }),
+  // AAYANSH'26 donation pipeline
+  donations: (query = '') => request(`/admin/donations${query}`),
+  donationAction: (id, body) => request(`/admin/donations/${id}`, { method: 'PATCH', body }),
   students: (query = '') => request(`/admin/students${query}`),
   setRole: (id, role) => request(`/admin/students/${id}/role`, { method: 'PATCH', body: { role } }),
   impactRecords: (query = '') => request(`/admin/impact-records${query}`),

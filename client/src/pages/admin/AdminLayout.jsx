@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { CalendarRange, FileDown, Image, LayoutDashboard, Megaphone, PackageSearch, PanelsTopLeft, ShieldCheck, Trophy, Users } from 'lucide-react';
+import { CalendarRange, FileDown, HandHeart, Image, LayoutDashboard, Megaphone, PackageSearch, PanelsTopLeft, ShieldCheck, Trophy, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const NAV = [
@@ -7,6 +7,7 @@ const NAV = [
   { to: '/admin/site', label: 'Site Content', icon: PanelsTopLeft },
   { to: '/admin/media', label: 'Photos & Gallery', icon: Image },
   { to: '/admin/events', label: 'Events', icon: CalendarRange },
+  { to: '/admin/donations', label: 'Donations', icon: HandHeart },
   { to: '/admin/campaigns', label: 'Campaigns', icon: Megaphone },
   { to: '/admin/contributions', label: 'Contributions', icon: PackageSearch },
   { to: '/admin/impact', label: 'Impact & Recognition', icon: Trophy },

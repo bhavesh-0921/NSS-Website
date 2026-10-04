@@ -62,7 +62,7 @@ async function runSeed({ fresh = false } = {}) {
  *  Everything else (demo users, campaigns, events, contributions, media,
  *  reports, referrals, recognitions, impact records, audit logs) is deleted. */
 async function purgeDemoData({ hard = false } = {}) {
-  const collections = ['campaigns', 'events', 'contributions', 'registrations', 'impactrecords', 'recognitions', 'referrals', 'media', 'reports', 'auditlogs'];
+  const collections = ['campaigns', 'events', 'donations', 'contributions', 'registrations', 'impactrecords', 'recognitions', 'referrals', 'media', 'reports', 'auditlogs'];
   const admins = env.ADMIN_EMAILS;
   for (const name of collections) {
     try {

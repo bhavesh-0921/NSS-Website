@@ -6,6 +6,8 @@ import { RequireAuth, RequireRole } from './components/auth/Guards';
 import Home from './pages/Home';
 import Events from './pages/Events';
 import EventDetail from './pages/EventDetail';
+import Donate from './pages/donate/Donate';
+import DonationStatus from './pages/donate/DonationStatus';
 import Initiatives from './pages/Initiatives';
 import CampaignLanding from './pages/campaigns/CampaignLanding';
 import CampaignRegister from './pages/campaigns/CampaignRegister';
@@ -31,6 +33,7 @@ import AdminParticipants from './pages/admin/AdminParticipants';
 import AdminCampaign from './pages/admin/AdminCampaign';
 import AdminCampaigns from './pages/admin/AdminCampaigns';
 import AdminContributions from './pages/admin/AdminContributions';
+import AdminDonations from './pages/admin/AdminDonations';
 import AdminImpact from './pages/admin/AdminImpact';
 import AdminStudents from './pages/admin/AdminStudents';
 import AdminReports from './pages/admin/AdminReports';
@@ -43,6 +46,8 @@ const TITLES = [
   ['/events/create', 'Create event — NSS MMMUT'],
   ['/events/:id/edit', 'Edit event — NSS MMMUT'],
   ['/events/:id/participants', 'Participants — NSS MMMUT'],
+  ['/events/:slug/donate/status', 'Pledge status — NSS MMMUT'],
+  ['/events/:slug/donate', 'Donate — NSS MMMUT'],
   ['/events/:slug', 'Event — NSS MMMUT'],
   ['/events', 'Events — NSS MMMUT'],
   ['/campaigns/:slug/register', 'Contribute — NSS MMMUT'],
@@ -81,6 +86,9 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/events" element={<Events />} />
         <Route path="/events/:slug" element={<EventDetail />} />
+          {/* AAYANSH'26 donation drive — deliberately public, no sign-in */}
+          <Route path="/events/:slug/donate" element={<Donate />} />
+          <Route path="/events/:slug/donate/status" element={<DonationStatus />} />
         <Route path="/initiatives" element={<Initiatives />} />
         <Route path="/initiatives/:slug" element={<CampaignLanding />} />
         <Route path="/campaigns/:slug" element={<CampaignLanding />} />
@@ -138,6 +146,7 @@ export default function App() {
           <Route path="campaigns" element={<AdminCampaigns />} />
           <Route path="campaigns/:slug" element={<AdminCampaign />} />
           <Route path="contributions" element={<AdminContributions />} />
+          <Route path="donations" element={<AdminDonations />} />
           <Route path="impact" element={<AdminImpact />} />
           <Route path="students" element={<AdminStudents />} />
           <Route path="reports" element={<AdminReports />} />
