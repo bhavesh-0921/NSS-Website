@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, CalendarClock, CheckCircle2, ClipboardCopy, Hourglass, MapPin, Package, Search, ShieldCheck, XCircle,
+  ArrowLeft, CalendarClock, CheckCircle2, ClipboardCopy, Hourglass, MapPin, Package, Receipt as ReceiptIcon, Search, ShieldCheck, XCircle,
 } from 'lucide-react';
 import { donationApi } from '../../api/endpoints';
 import Button from '../../components/ui/Button';
@@ -104,7 +104,7 @@ export default function DonationStatus() {
           </Button>
         </form>
 
-        {result && <PledgeStatus result={result} copied={copied} onCopy={copyReference} />}
+        {result && <PledgeStatus result={result} slug={slug} copied={copied} onCopy={copyReference} />}
       </div>
     </div>
   );
@@ -114,7 +114,7 @@ export default function DonationStatus() {
  * The donor's own view of their pledge: what they gave, what state it is in,
  * and — once allotted — exactly when and where to bring it.
  */
-function PledgeStatus({ result, copied, onCopy }) {
+function PledgeStatus({ result, slug, copied, onCopy }) {
   const d = result.donation;
   const a = d.allotment;
 
@@ -256,6 +256,23 @@ function PledgeStatus({ result, copied, onCopy }) {
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             This page shows only your own pledge. Share nothing but the reference number publicly.
           </p>
+
+          {/* the receipt the donor can keep */}
+          <div className="card p-6">
+            <p className="font-display text-lg font-bold text-ink">Need proof of your donation?</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-mauve">
+              Download or print a receipt for this pledge. It carries your reference, so you can check the status
+              again at any time.
+            </p>
+            <Button
+              to={`/events/${slug}/donate/receipt?ref=${d.reference}`}
+              variant="outline"
+              size="md"
+              className="mt-4"
+            >
+              <ReceiptIcon className="h-4 w-4" /> Get my receipt
+            </Button>
+          </div>
         </>
       )}
     </div>

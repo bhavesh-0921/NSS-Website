@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft, ArrowRight, BadgeIndianRupee, CheckCircle2, IndianRupee,
-  PartyPopper, Package, ShieldCheck,
+  PartyPopper, Package, Receipt as ReceiptIcon, ShieldCheck,
 } from 'lucide-react';
 import useApi from '../../hooks/useApi';
 import { donationApi } from '../../api/endpoints';
@@ -492,6 +492,9 @@ export default function Donate() {
             )}
 
             <div className="mt-7 flex flex-wrap justify-center gap-3">
+              <Button to={`/events/${slug}/donate/receipt?ref=${receipt.reference}`} variant="outline" size="lg">
+                <ReceiptIcon className="h-4 w-4" /> Download my receipt
+              </Button>
               <Button to={`/events/${slug}/donate/status?ref=${receipt.reference}`} size="lg">
                 Check my status
               </Button>

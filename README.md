@@ -74,6 +74,7 @@ donor's own typed details are the record.
 | `/events/aayansh-26` | public | event page with the donation block |
 | `/events/aayansh-26/donate` | public | the pledge form (no sign-in) |
 | `/events/aayansh-26/donate/status` | public | track a pledge (reference + mobile) |
+| `/events/aayansh-26/donate/receipt` | public | download/print a receipt for a pledge |
 | `/admin/donations` | admin | the pledge desk — allot, remind, approve, export |
 | `/admin/events` → edit event | admin | donation settings, or tick "accepts donations" |
 
@@ -114,6 +115,22 @@ pledge submitted
 Reject is available at any point before "received", with a reason the donor can
 read. Items **cannot** be marked received before a slot exists. Re-allocating a
 slot clears the reminder flag, because the donor has to be told again.
+
+### The receipt
+
+`/events/:slug/donate/receipt` gives the donor a printable receipt for their
+pledge, reachable from the confirmation screen and from their status page.
+
+It is a print-optimised page rather than a generated PDF file: the button opens
+the browser's print dialog, where "Save as PDF" produces a real PDF. That keeps
+a PDF library out of the bundle, keeps the file crisp at any size, and works on
+every phone and laptop without a plugin. A print stylesheet strips the site
+header, nav and buttons so the document comes out clean on a single page.
+
+The receipt carries the reference, the donor's details, the amount or the items
+pledged, the payment date, the credited volunteer and the event — so it doubles
+as the donor's own record of the pledge. It is guarded by the same
+reference + mobile two-factor check as the status page.
 
 ### The volunteer credit
 

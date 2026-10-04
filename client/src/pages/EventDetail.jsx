@@ -194,7 +194,7 @@ export default function EventDetail() {
                       to={`/events/${slug}/donate/status`}
                       className="block pt-1 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-ink/50 underline decoration-ink/20 underline-offset-4 transition hover:text-accent-700 hover:decoration-accent-600"
                     >
-                      Already donated? Check your status
+                      Already donated? Check your status or download a receipt
                     </Link>
                   </div>
 

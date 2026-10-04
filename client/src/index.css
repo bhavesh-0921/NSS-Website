@@ -39,6 +39,18 @@
     outline: 2px solid #d24b25;
     outline-offset: 2px;
   }
+  /* printed receipts: strip the page chrome so only the document survives */
+  @media print {
+    body {
+      background: #fff;
+    }
+    header, footer, nav {
+      display: none !important;
+    }
+    @page {
+      margin: 14mm;
+    }
+  }
   /*
    * One global motion kill-switch. Components check this individually where
    * they animate from JS; this covers everything driven by CSS (the hero's

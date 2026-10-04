@@ -8,6 +8,7 @@ import Events from './pages/Events';
 import EventDetail from './pages/EventDetail';
 import Donate from './pages/donate/Donate';
 import DonationStatus from './pages/donate/DonationStatus';
+import Receipt from './pages/donate/Receipt';
 import Initiatives from './pages/Initiatives';
 import CampaignLanding from './pages/campaigns/CampaignLanding';
 import CampaignRegister from './pages/campaigns/CampaignRegister';
@@ -43,6 +44,7 @@ const TITLES = [
   ['/events/create', 'Create event — NSS MMMUT'],
   ['/events/:id/edit', 'Edit event — NSS MMMUT'],
   ['/events/:id/participants', 'Participants — NSS MMMUT'],
+  ['/events/:slug/donate/receipt', 'Receipt — NSS MMMUT'],
   ['/events/:slug/donate/status', 'Pledge status — NSS MMMUT'],
   ['/events/:slug/donate', 'Donate — NSS MMMUT'],
   ['/events/:slug', 'Event — NSS MMMUT'],
@@ -86,6 +88,7 @@ export default function App() {
           {/* AAYANSH'26 donation drive — deliberately public, no sign-in */}
           <Route path="/events/:slug/donate" element={<Donate />} />
           <Route path="/events/:slug/donate/status" element={<DonationStatus />} />
+          <Route path="/events/:slug/donate/receipt" element={<Receipt />} />
         <Route path="/initiatives" element={<Initiatives />} />
         <Route path="/initiatives/:slug" element={<CampaignLanding />} />
         <Route path="/campaigns/:slug" element={<CampaignLanding />} />
