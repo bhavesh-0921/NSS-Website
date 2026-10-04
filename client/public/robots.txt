@@ -1,0 +1,14 @@
+# robots.txt — NSS MMMUT
+# Public site; only /admin (the operations console) is kept out of the index.
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /login
+Disallow: /student
+
+# The pledge APIs are not pages — nothing to index, but keep crawlers out of
+# the lookup surface entirely.
+Disallow: /api/
+
+Sitemap: https://mmmutnss.vercel.app/sitemap.xml

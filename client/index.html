@@ -14,16 +14,74 @@
       href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <title>NSS MMMUT — Not Me But You</title>
+    <title>NSS MMMUT | MMMUT NSS — National Service Scheme, Gorakhpur</title>
+    <link rel="canonical" href="https://mmmutnss.vercel.app/" />
+    <meta
+      name="description"
+      content="NSS MMMUT (MMMUT NSS) is the National Service Scheme cell of Madan Mohan Malaviya University of Technology, Gorakhpur. Official site: NSS events, AAYANSH'26 stationery donation drive, registration and volunteer records."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="NSS MMMUT" />
-    <meta property="og:title" content="NSS MMMUT — Not Me But You" />
+    <meta property="og:title" content="NSS MMMUT | MMMUT NSS — National Service Scheme, Gorakhpur" />
     <meta
       property="og:description"
-      content="The National Service Scheme cell of Madan Mohan Malaviya University of Technology, Gorakhpur. Discover events, register with your Google account, and build a verified record of service."
+      content="The National Service Scheme cell of Madan Mohan Malaviya University of Technology, Gorakhpur. NSS events, AAYANSH'26 donation drive, registration and volunteer records."
     />
     <meta property="og:image" content="/images/nss-logo.png" />
+    <meta property="og:url" content="https://mmmutnss.vercel.app/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="NSS MMMUT | MMMUT NSS — National Service Scheme, Gorakhpur" />
+    <meta
+      name="twitter:description"
+      content="Official site of the NSS cell, Madan Mohan Malaviya University of Technology, Gorakhpur. Events, donations and volunteer records."
+    />
+    <meta name="twitter:image" content="/images/nss-logo.png" />
     <meta name="theme-color" content="#342d6f" />
+    <!--
+      Structured data. This is what lets Google show the NSS cell as a proper
+      organisation with its parent university in the knowledge panel, and is the
+      single highest-signal on-page cue for an entity query like "mmmut nss".
+    -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "CollegeOrUniversity",
+        "name": "NSS MMMUT",
+        "alternateName": ["MMMUT NSS", "NSS MMMUT Gorakhpur", "National Service Scheme MMMUT"],
+        "url": "https://mmmutnss.vercel.app/",
+        "description": "The National Service Scheme cell of Madan Mohan Malaviya University of Technology, Gorakhpur — NSS events, donation drives and volunteer service records.",
+        "foundingDate": "2026",
+        "parentOrganization": {
+          "@type": "CollegeOrUniversity",
+          "name": "Madan Mohan Malaviya University of Technology, Gorakhpur",
+          "alternateName": ["MMMUT"],
+          "url": "https://www.mmmut.ac.in/"
+        },
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Gorakhpur",
+          "addressRegion": "Uttar Pradesh",
+          "addressCountry": "IN"
+        },
+        "areaServed": "Madan Mohan Malaviya University of Technology, Gorakhpur",
+        "sameAs": ["https://www.mmmut.ac.in/"]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "NSS MMMUT",
+        "url": "https://mmmutnss.vercel.app/",
+        "publisher": { "@id": "https://mmmutnss.vercel.app/#org" },
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "https://mmmutnss.vercel.app/events?q={search_term_string}",
+          "query-input": "required name=search_term_string"
+        }
+      }
+    </script>
     <script>
       /*
        * Live site content (hero photos, headlines, About copy) lives in the
@@ -51,7 +109,54 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!--
+      Server-rendered fallback content.
+
+      This site is a React SPA, so without this the HTML a crawler receives is an
+      empty <div> — no headings, no words, nothing to match against a query like
+      "mmmut nss". This block gives search engines real, readable content and
+      names, keywords, location and service terms.
+
+      React replaces #root on mount, so a visitor never sees this. It is also
+      the page a user sees if JavaScript fails or is disabled, so it is written
+      as a genuine (if plain) page rather than keyword stuffing.
+    -->
+    <div id="root">
+      <main>
+        <h1>NSS MMMUT — National Service Scheme, Madan Mohan Malaviya University of Technology, Gorakhpur</h1>
+        <p>
+          NSS MMMUT (also written as MMMUT NSS) is the official National Service
+          Scheme cell of Madan Mohan Malaviya University of Technology, Gorakhpur.
+          This is the NSS cell's own website, run by the student volunteers of the
+          university for the benefit of students and the wider Gorakhpur community.
+        </p>
+        <h2>What the NSS cell at MMMUT does</h2>
+        <ul>
+          <li>Organises NSS events, camps and drives throughout the academic year.</li>
+          <li>Runs the AAYANSH'26 stationery donation drive, accepting monetary donations and stationery materials for children who need them.</li>
+          <li>Keeps an official record of student participation and volunteering hours.</li>
+          <li>Coordinates blood donation camps, tree plantation, cleanliness and awareness drives in Gorakhpur.</li>
+        </ul>
+        <h2>AAYANSH'26 donation drive</h2>
+        <p>
+          AAYANSH is the annual giving drive of the NSS cell at MMMUT. Students and
+          faculty can donate any amount online, or pledge stationery items such as
+          notebooks, pens and geometry boxes. Item pledges are collected at a date,
+          time and place allotted by the NSS team, with the details sent on WhatsApp.
+        </p>
+        <h2>Get involved</h2>
+        <p>
+          Browse the <a href="/events">NSS event directory</a> to see what is
+          scheduled, register for the events you want to attend, and follow the
+          cell's work on <a href="/gallery">the gallery</a> and
+          <a href="/about">about the cell</a>.
+        </p>
+        <address>
+          NSS Cell, Madan Mohan Malaviya University of Technology,
+          Gorakhpur, Uttar Pradesh, India
+        </address>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
