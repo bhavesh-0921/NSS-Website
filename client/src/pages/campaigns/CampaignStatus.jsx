@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ClipboardList } from 'lucide-react';
 import useApi from '../../hooks/useApi';
@@ -21,7 +21,7 @@ function buildSteps(c) {
       state: paid ? 'done' : c.paymentStatus === 'failed' ? 'current' : 'current',
     });
     steps.push({
-      label: c.verificationStatus === 'verified' ? 'Verified — impact points awarded' : 'Verification',
+      label: c.verificationStatus === 'verified' ? 'Verified and recorded' : 'Verification',
       meta: c.verifiedAt ? fmtDateTime(c.verifiedAt) : 'Automatic after successful payment',
       state: c.verificationStatus === 'verified' ? 'done' : 'todo',
     });
@@ -29,7 +29,7 @@ function buildSteps(c) {
     if (c.deliveryMode === 'pickup') {
       steps.push({
         label: c.collectionStatus === 'scheduled' ? 'Pickup scheduled' : 'Pickup to be scheduled',
-        meta: c.collectionStatus === 'scheduled' ? `${c.scheduledSlot}${c.collectedBy ? ` · ${c.collectedBy}` : ''}` : 'The team will assign a volunteer and slot.',
+        meta: c.collectionStatus === 'scheduled' ? `${c.scheduledSlot}${c.collectedBy ? ` Â· ${c.collectedBy}` : ''}` : 'The team will assign a volunteer and slot.',
         state: c.collectionStatus === 'scheduled' ? 'done' : 'current',
       });
     } else {
@@ -45,13 +45,13 @@ function buildSteps(c) {
       state: c.collectionStatus === 'received' ? 'done' : 'todo',
     });
     steps.push({
-      label: c.verificationStatus === 'verified' ? 'Verified — impact points awarded' : 'Verification',
-      meta: c.verifiedAt ? `by NSS · ${fmtDateTime(c.verifiedAt)}` : undefined,
+      label: c.verificationStatus === 'verified' ? 'Verified and recorded' : 'Verification',
+      meta: c.verifiedAt ? `by NSS Â· ${fmtDateTime(c.verifiedAt)}` : undefined,
       state: c.verificationStatus === 'verified' ? 'done' : 'todo',
     });
   } else {
     steps.push({
-      label: c.verificationStatus === 'verified' ? 'Verified — impact points awarded' : 'Awaiting verification by organiser',
+      label: c.verificationStatus === 'verified' ? 'Verified and recorded' : 'Awaiting verification by organiser',
       meta: c.verifiedAt ? fmtDateTime(c.verifiedAt) : c.volunteerRole,
       state: c.verificationStatus === 'verified' ? 'done' : 'current',
     });
@@ -64,7 +64,7 @@ export default function CampaignStatus() {
   const { data, loading, error, refetch } = useApi(() => campaignApi.detail(slug), [slug]);
   const [resuming, setResuming] = useState(null); // contribution awaiting payment
 
-  if (loading) return <LoadingState label="Loading your contributions…" />;
+  if (loading) return <LoadingState label="Loading your contributionsâ€¦" />;
   if (error) {
     return (
       <div className="container-page py-16">
@@ -104,8 +104,8 @@ export default function CampaignStatus() {
                       {c.type === 'monetary'
                         ? `${inr(c.amount)} monetary contribution`
                         : c.type === 'volunteer'
-                          ? `Volunteering — ${c.volunteerRole}`
-                          : `${c.quantity} × ${c.itemType}`}
+                          ? `Volunteering â€” ${c.volunteerRole}`
+                          : `${c.quantity} Ã— ${c.itemType}`}
                     </p>
                     <p className="mt-1 text-xs text-mauve/70">Registered {fmtDateTime(c.createdAt)}</p>
                   </div>
@@ -120,7 +120,7 @@ export default function CampaignStatus() {
 
                 {c.type === 'monetary' && c.paymentStatus === 'pending' && (
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3">
-                    <p className="text-sm font-semibold text-amber-700">Payment incomplete — your contribution counts once paid.</p>
+                    <p className="text-sm font-semibold text-amber-700">Payment incomplete â€” your contribution counts once paid.</p>
                     <Button size="sm" onClick={() => setResuming(c)}>
                       Complete payment
                     </Button>

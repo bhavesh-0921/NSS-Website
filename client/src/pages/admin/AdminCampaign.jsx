@@ -241,8 +241,8 @@ export default function AdminCampaign() {
       )}
 
       <div className="rounded-2xl border border-lavender/50 bg-white p-5 text-xs leading-relaxed text-mauve/70">
-        Pipeline: <span className="font-semibold text-ink/70">schedule pickup → mark received → verify</span>. Verification awards
-        impact points automatically and pays out any referral recognition. Every action lands in the audit trail — exports on
+        Pipeline: <span className="font-semibold text-ink/70">schedule pickup → mark received → verify</span>. Verification records the
+        contribution as done. Every action lands in the audit trail — exports on
         the Reports page are generated from the same database of record.
       </div>
     </div>

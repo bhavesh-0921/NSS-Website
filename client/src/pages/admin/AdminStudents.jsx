@@ -65,8 +65,7 @@ export default function AdminStudents() {
               <tr className="border-b border-lavender/50 text-left text-[11px] font-bold uppercase tracking-wider text-mauve/70">
                 <th className="px-4 py-3.5">Student</th>
                 <th className="px-4 py-3.5">ID · Branch · Year</th>
-                <th className="px-4 py-3.5">Points</th>
-                <th className="px-4 py-3.5">Activities</th>
+                <th className="px-4 py-3.5">Verified activities</th>
                 <th className="px-4 py-3.5">Role</th>
               </tr>
             </thead>
@@ -85,7 +84,6 @@ export default function AdminStudents() {
                   <td className="px-4 py-3 text-xs text-mauve">
                     {[s.studentId, s.branch, s.year].filter(Boolean).join(' · ') || '— profile incomplete —'}
                   </td>
-                  <td className="px-4 py-3 font-mono text-sm font-bold text-accent-700">{s.totalPoints}</td>
                   <td className="px-4 py-3 font-mono text-xs text-mauve">{s.verifiedActivities}</td>
                   <td className="px-4 py-3">
                     <select

@@ -88,11 +88,23 @@ async function main() {
   const guestAdmin = await sGuest.req('/api/admin/overview');
   check('non-MMMUT account cannot reach admin (403)', guestAdmin.status === 403);
 
-  const anonStudent = await s1.req('/api/student/impact');
+  const anonStudent = await s1.req('/api/student/overview');
   check('anonymous student route → 401', anonStudent.status === 401);
 
   const anonAdmin = await s1.req('/api/admin/overview');
   check('anonymous admin route → 401', anonAdmin.status === 401);
+
+  // ---- the retired points system must stay gone ----
+  // Checked again at the end of the run, once every session is signed in: the
+  // student and admin sub-routes sit behind requireAuth, which answers 401
+  // before the router can report them missing.
+  for (const [label, path] of [
+    ['leaderboard', '/api/leaderboard'],
+    ['public impact-rules', '/api/impact-rules'],
+  ]) {
+    const gone = await s1.req(path);
+    check(`${label} endpoint is removed (404)`, gone.status === 404, `got ${gone.status}`);
+  }
 
   // ---- student 1 ----
   const login1 = await s1.req('/api/auth/dev', { method: 'POST', body: { email: `smoke1@mmmut.ac.in`, name: 'Smoke One', studentId: '99' + unique % 10000000, branch: 'CSE', year: '2nd Year' } });
@@ -165,11 +177,8 @@ async function main() {
   const closed = await s2.req(`/api/events/${evSlug}/register`, { method: 'DELETE' });
   check('cancelling a registration you do not have → 404', closed.status === 404);
 
-  const selfRef = await s2.req(`/api/events/${evSlug}/register`, { method: 'POST', body: { referrerEmail: 'smoke2@mmmut.ac.in' } });
-  check('self-referral rejected (400)', selfRef.status === 400);
-
-  const reg = await s2.req(`/api/events/${evSlug}/register`, { method: 'POST', body: { referrerEmail: 'smoke1@mmmut.ac.in' } });
-  check('student 2 registers with referral', reg.status === 200 || reg.status === 201, JSON.stringify(reg.data));
+  const reg = await s2.req(`/api/events/${evSlug}/register`, { method: 'POST', body: {} });
+  check('student 2 registers', reg.status === 200 || reg.status === 201, JSON.stringify(reg.data));
 
   const dup = await s2.req(`/api/events/${evSlug}/register`, { method: 'POST', body: {} });
   check('duplicate registration rejected (409)', dup.status === 409);
@@ -185,12 +194,10 @@ async function main() {
   const verify = await sAdmin.req(`/api/admin/registrations/${reg2?._id}`, { method: 'PATCH', body: { verify: true } });
   check('admin verifies attendance', verify.status === 200 && verify.data?.registration?.verifiedAt, JSON.stringify(verify.data));
 
-  // student 1 should now have influence points
-  const impact1 = await s1.req('/api/student/impact');
-  check('referrer got influence points', impact1.data?.summary?.influenceActions >= 1, JSON.stringify(impact1.data?.summary));
-
-  const lb = await s1.req('/api/leaderboard?range=overall');
-  check('leaderboard has entries without money fields', lb.status === 200 && lb.data?.entries?.length >= 1 && !('amount' in (lb.data.entries[0] || {})));
+  // attendance is recorded, but awards nothing
+  const overview2 = await s2.req('/api/student/overview');
+  check('verified attendance counts as an activity', overview2.data?.summary?.totalActivities >= 1, JSON.stringify(overview2.data?.summary));
+  check('the summary carries no points field', overview2.data?.summary?.totalPoints === undefined);
 
   // ---- AAYANSH: physical pickup → schedule → receive → verify ----
   const aay = await s3.req('/api/auth/dev', { method: 'POST', body: { email: `smoke3@mmmut.ac.in`, name: 'Smoke Three', branch: 'ME', year: '3rd Year' } });
@@ -201,7 +208,7 @@ async function main() {
 
   const physical = await s3.req('/api/campaigns/aayansh/contribution', {
     method: 'POST',
-    body: { type: 'physical', itemType: 'Stationery Kits', quantity: 3, deliveryMode: 'pickup', address: 'Hostel-9, MMMUT', preferredSlot: 'any', referrerEmail: 'smoke1@mmmut.ac.in' },
+    body: { type: 'physical', itemType: 'Stationery Kits', quantity: 3, deliveryMode: 'pickup', address: 'Hostel-9, MMMUT', preferredSlot: 'any' },
   });
   check('physical contribution created', physical.status === 201, JSON.stringify(physical.data));
   const physId = physical.data?.contribution?._id;
@@ -217,11 +224,7 @@ async function main() {
 
   const ver = await sAdmin.req(`/api/admin/contributions/${physId}`, { method: 'PATCH', body: { action: 'verify' } });
   check('contribution verified', ver.status === 200 && ver.data?.contribution?.verificationStatus === 'verified', JSON.stringify(ver.data));
-
-  const impact3 = await s3.req('/api/student/impact');
-  check('student 3 earned campaign points', impact3.data?.summary?.campaigns >= 1, JSON.stringify(impact3.data?.summary));
-  const impact1b = await s1.req('/api/student/impact');
-  check('referrer earned campaign influence points', impact1b.data?.summary?.influenceActions >= 2, JSON.stringify(impact1b.data?.summary));
+  check('verifying awards no points', ver.data?.awarded === undefined || (Array.isArray(ver.data.awarded) && ver.data.awarded.length === 0), JSON.stringify(ver.data?.awarded));
 
   // ---- AAYANSH: monetary (mock payment auto-verifies) ----
   const monetary = await s3.req('/api/campaigns/aayansh/contribution', { method: 'POST', body: { type: 'monetary', amount: 251 } });
@@ -254,15 +257,45 @@ async function main() {
   const csvText = await csvRes.text();
   check('CSV export works', csvRes.status === 200 && csvText.includes('StudentName') && csvText.includes('smoke3'));
 
-  // ---- recognitions ----
-  const rec = await sAdmin.req('/api/admin/recognitions', { method: 'POST', body: { email: 'smoke3@mmmut.ac.in', type: 'title', title: 'Smoke Test Star', description: 'end-to-end' } });
-  check('recognition awarded', rec.status === 201);
-  const ach = await s3.req('/api/student/achievements');
-  check('student sees recognition', ach.status === 200 && ach.data?.recognitions?.some((r) => r.title === 'Smoke Test Star'));
+  // ---- a donation event must refuse registrations ----
+  const donationEvent = await sAdmin.req('/api/admin/events', {
+    method: 'POST',
+    body: {
+      title: 'Smoke Donation Drive',
+      category: 'Education',
+      description: 'A donation drive used by the smoke suite',
+      startDate: new Date(Date.now() - 864e5).toISOString(),
+      endDate: new Date(Date.now() + 864e5 * 30).toISOString(),
+      registrationOpen: true,
+      donation: { enabled: true },
+    },
+  });
+  check('admin can create a donation event', donationEvent.status === 201, JSON.stringify(donationEvent.data));
+  const donSlug = donationEvent.data?.event?.slug;
+  const donReg = await s2.req(`/api/events/${donSlug}/register`, { method: 'POST', body: {} });
+  check('a donation event refuses registration (400)', donReg.status === 400 && /donation/i.test(donReg.data?.message || ''), JSON.stringify(donReg.data));
+  const donCfg = await s1.req(`/api/donations/${donSlug}/config`);
+  check('the donation config endpoint answers for it', donCfg.status === 200 && donCfg.data?.donation?.enabled === true);
 
   // ---- profile update ----
   const prof = await s3.req('/api/auth/me', { method: 'PATCH', body: { studentId: '998877', branch: 'Mechanical Engineering', year: '3rd Year' } });
   check('profile update works', prof.status === 200 && prof.data?.user?.studentId === '998877');
+
+  // ---- the retired points system, probed while signed in ----
+  for (const [label, path] of [
+    ['student impact', '/api/student/impact'],
+    ['student achievements', '/api/student/achievements'],
+  ]) {
+    const gone = await s2.req(path);
+    check(`${label} endpoint is removed (404)`, gone.status === 404, `got ${gone.status}`);
+  }
+  for (const [label, path] of [
+    ['admin impact-records', '/api/admin/impact-records'],
+    ['admin recognitions', '/api/admin/recognitions'],
+  ]) {
+    const gone = await sAdmin.req(path);
+    check(`${label} endpoint is removed (404)`, gone.status === 404, `got ${gone.status}`);
+  }
 
   console.log(`\n— ${failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'} —\n`);
   process.exit(failures === 0 ? 0 : 1);

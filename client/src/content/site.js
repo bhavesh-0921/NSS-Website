@@ -109,7 +109,6 @@ export const site = {
     studentLinks: [
       { label: 'Student login', to: '/login' },
       { label: 'Dashboard', to: '/student' },
-      { label: 'My impact', to: '/student/impact' },
     ],
   },
 };

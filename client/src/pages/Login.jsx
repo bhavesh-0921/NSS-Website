@@ -293,7 +293,7 @@ export default function Login() {
                 {[
                   { icon: Mail, title: 'Authenticate', text: 'Verify with your Google account — no passwords on this platform.' },
                   { icon: ShieldCheck, title: 'Your service record is created', text: 'First login creates your profile. Add student ID, branch and year so organisers can verify you.' },
-                  { icon: KeyRound, title: 'Participate & get recognised', text: 'Register for events, contribute to campaigns, and earn impact points for every verified action.' },
+                  { icon: KeyRound, title: 'Participate & get recognised', text: 'Register for events, contribute to campaigns, and keep a verified record of every action.' },
                 ].map((s, i) => (
                   <li key={s.title} className="flex gap-4">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-accent-400">

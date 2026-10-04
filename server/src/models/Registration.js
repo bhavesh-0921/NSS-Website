@@ -8,9 +8,6 @@ const registrationSchema = new mongoose.Schema(
     attendanceStatus: { type: String, enum: ['pending', 'present', 'absent'], default: 'pending' },
     verifiedAt: { type: Date, default: null },
     verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
-    // Referral captured at registration time; referrer gets points only once
-    // this student's participation is verified (see referral.service).
-    referrerEmail: { type: String, lowercase: true, trim: true, default: '' },
   },
   { timestamps: true }
 );

@@ -1,28 +1,22 @@
 import { useState } from 'react';
-import { Award, BadgeCheck, Check, Pencil } from 'lucide-react';
-import useApi from '../../hooks/useApi';
-import { studentApi } from '../../api/endpoints';
+import { Pencil } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Avatar from '../../components/ui/Avatar';
 import Button from '../../components/ui/Button';
 import { Field, Input, Select } from '../../components/ui/Form';
-import { ErrorState, LoadingState } from '../../components/ui/States';
 
 const BRANCHES = ['Computer Science & Engineering', 'Electronics & Communication Engineering', 'Mechanical Engineering', 'Civil Engineering', 'Electrical Engineering', 'Information Technology', 'Other'];
 const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year'];
 
-const ACTION_LABELS = {
-  event_participation: 'Events participated',
-  blood_donation: 'Blood donations',
-  campaign_contribution: 'Campaign contributions',
-  campaign_volunteer: 'Campaign volunteering',
-  influence: 'Influence actions (you inspired others)',
-  manual: 'NSS recognition',
-};
-
+/**
+ * The student's own details.
+ *
+ * This page used to also show an impact score, a points breakdown, milestones
+ * and issued recognitions. That whole system is gone, so what remains is simply
+ * the profile the organisers need to verify attendance.
+ */
 export default function Profile() {
   const { user, updateProfile } = useAuth();
-  const { data, loading, error } = useApi(() => studentApi.achievements(), []);
   const [editing, setEditing] = useState(!user.studentId || !user.branch || !user.year);
   const [form, setForm] = useState({ name: user.name, studentId: user.studentId || '', branch: user.branch || '', year: user.year || '' });
   const [save, setSave] = useState({ busy: false, msg: null, error: null });
@@ -101,93 +95,7 @@ export default function Profile() {
             </div>
           </form>
         )}
-
-        {loading ? (
-          <LoadingState className="py-10" />
-        ) : error ? (
-          <ErrorState error={error} className="m-6" />
-        ) : (
-          <>
-            <div className="grid grid-cols-2 divide-x divide-lavender/50 border-b border-lavender/50 sm:grid-cols-4">
-              {[
-                ['Impact points', data.summary.totalPoints],
-                ['Verified activities', data.summary.totalActivities],
-                ['Campaigns', data.summary.campaigns],
-                ['Blood donations', data.summary.bloodDonations],
-              ].map(([label, value]) => (
-                <div key={label} className="p-5 text-center">
-                  <p className="font-display text-2xl font-bold text-accent-600">{value}</p>
-                  <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-mauve/70">{label}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="p-6">
-              <p className="eyebrow">Breakdown of verified actions</p>
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                {(data.summary.breakdown || []).length === 0 && (
-                  <li className="text-sm text-mauve/70">No verified actions yet — they appear after organisers verify your participation.</li>
-                )}
-                {(data.summary.breakdown || []).map((b) => (
-                  <li key={b.actionType} className="flex items-center justify-between gap-3 rounded-xl bg-ink-50 px-4 py-2.5 text-sm">
-                    <span className="font-semibold text-ink">{ACTION_LABELS[b.actionType] || b.actionType}</span>
-                    <span className="font-mono text-xs text-mauve">
-                      ×{b.count} · <span className="font-bold text-accent-700">{b.points} pts</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </>
-        )}
       </div>
-
-      {/* recognition */}
-      <section>
-        <h2 className="font-display text-lg font-bold text-ink">Recognition</h2>
-        {loading ? null : error ? null : (data?.recognitions || []).length === 0 ? (
-          <p className="mt-3 rounded-2xl border border-dashed border-lavender p-6 text-sm text-mauve/70">
-            No recognition issued yet. NSS awards titles and certificates for outstanding verified service.
-          </p>
-        ) : (
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            {(data?.recognitions || []).map((r) => (
-              <div key={r._id} className="card flex gap-4 p-5">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent-500 to-accent-600 text-white shadow-chip">
-                  {r.type === 'milestone' ? <BadgeCheck className="h-5 w-5" /> : <Award className="h-5 w-5" />}
-                </span>
-                <div>
-                  <p className="font-display text-base font-bold leading-snug text-ink">{r.title}</p>
-                  {r.description && <p className="mt-1 text-sm leading-relaxed text-mauve">{r.description}</p>}
-                  <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-wide text-mauve/70">
-                    {r.issuedBy} · {new Date(r.issuedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* milestones */}
-      {data && !error && (
-        <section>
-          <h2 className="font-display text-lg font-bold text-ink">Milestones</h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {(data.milestones || []).map((m) => (
-              <div key={m.title} className={`flex items-center gap-4 rounded-2xl border p-4 ${m.achieved ? 'border-emerald-200 bg-emerald-50/60' : 'border-lavender/50 bg-white'}`}>
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${m.achieved ? 'bg-emerald-500 text-white' : 'bg-ink-50 text-mauve/70'}`}>
-                  {m.achieved ? <Check className="h-4 w-4" strokeWidth={3} /> : <span className="font-mono text-[10px] font-bold">{m.points}</span>}
-                </span>
-                <div>
-                  <p className={`font-display text-sm font-bold ${m.achieved ? 'text-ink' : 'text-mauve/70'}`}>{m.title}</p>
-                  <p className="text-xs text-mauve/70">{m.points} points · {m.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

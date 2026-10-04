@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, ClipboardList, Flame, HandHeart, MapPin, Trophy } from 'lucide-react';
+import { ArrowRight, CalendarDays, ClipboardList, Clock3, HandHeart, MapPin } from 'lucide-react';
 import useApi from '../../hooks/useApi';
 import { studentApi } from '../../api/endpoints';
 import { useAuth } from '../../context/AuthContext';
@@ -12,20 +12,22 @@ import { dateRange } from '../../lib/format';
 export default function StudentDashboard() {
   const { user } = useAuth();
   const { data, loading, error, refetch } = useApi(() => studentApi.overview(), []);
+  const { data: eventsData } = useApi(() => studentApi.registrations(), []);
+  const myEvents = eventsData?.items || [];
 
   if (loading) return <LoadingState label="Loading your dashboard…" />;
   if (error) return <ErrorState error={error} onRetry={refetch} />;
 
-  const { summary, rank } = data;
+  const { summary } = data;
   const nextEvent = data.nextEvent || null;
   const pendingContributions = data.pendingContributions || [];
-  const recentImpact = data.recentImpact || [];
-  const leaderboard = data.leaderboard || [];
+  // Participation counts only — no points, no rank, no leaderboard. What a
+  // student did for the cell, not a scoreboard.
   const tiles = [
-    { icon: Flame, label: 'Impact points', value: summary?.totalPoints ?? 0, to: '/student/impact' },
-    { icon: Trophy, label: 'Rank (all-time)', value: rank ? `#${rank}` : '—', to: '/student/impact' },
-    { icon: ClipboardList, label: 'Verified activities', value: summary?.totalActivities ?? 0, to: '/student/impact' },
-    { icon: HandHeart, label: 'Events · Campaigns', value: `${summary?.events ?? 0} · ${summary?.campaigns ?? 0}`, to: '/student/events' },
+    { icon: ClipboardList, label: 'Verified activities', value: summary?.totalActivities ?? 0, to: '/student/events' },
+    { icon: CalendarDays, label: 'Events registered', value: summary?.events ?? 0, to: '/student/events' },
+    { icon: HandHeart, label: 'Campaigns joined', value: summary?.campaigns ?? 0, to: '/student/events' },
+    { icon: Clock3, label: 'Events attended', value: summary?.attended ?? 0, to: '/student/events' },
   ];
 
   return (
@@ -117,60 +119,36 @@ export default function StudentDashboard() {
               </ul>
             </section>
           )}
-
-          {/* recent activity */}
-          <section>
-            <h2 className="font-display text-lg font-bold text-ink">Recent verified activity</h2>
-            {recentImpact.length === 0 ? (
-              <p className="mt-3 rounded-2xl border border-dashed border-lavender p-6 text-sm text-mauve/70">
-                Nothing verified yet. Points appear here once organisers verify your participation.
-              </p>
-            ) : (
-              <ul className="card mt-3 divide-y divide-lavender/50">
-                {recentImpact.map((r) => (
-                  <li key={r._id} className="flex items-center justify-between gap-3 px-5 py-3.5">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-ink">{r.title}</p>
-                      <p className="text-xs text-mauve/70">{new Date(r.verifiedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-accent-50 px-2.5 py-1 font-mono text-xs font-bold text-accent-700">+{r.points}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
         </div>
 
-        {/* leaderboard card */}
+        {/* upcoming events list */}
         <section>
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold text-ink">Semester leaderboard</h2>
-            <Link to="/student/impact" className="text-xs font-bold text-accent-700 hover:underline">Full view →</Link>
+            <h2 className="font-display text-lg font-bold text-ink">Events you have joined</h2>
+            <Link to="/student/events" className="text-xs font-bold text-accent-700 hover:underline">Full list →</Link>
           </div>
-          <div className="card mt-3 overflow-hidden">
-            {leaderboard.length === 0 ? (
-              <p className="p-6 text-sm text-mauve/70">No verified activity this semester yet.</p>
-            ) : (
-              <ol className="divide-y divide-lavender/50">
-                {leaderboard.map((e) => (
-                  <li key={e.studentId} className="flex items-center gap-3 px-5 py-3">
-                    <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full font-mono text-xs font-bold ${e.rank <= 3 ? 'bg-accent-600 text-white' : 'bg-ink-50 text-mauve'}`}>
-                      {e.rank}
-                    </span>
-                    <Avatar name={e.name} src={e.profilePhoto} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-ink">{e.name}</p>
-                      <p className="text-[11px] text-mauve/70">{[e.branch, e.year].filter(Boolean).join(' · ')}</p>
-                    </div>
-                    <span className="shrink-0 font-mono text-sm font-bold text-accent-700">{e.points}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-            <div className="border-t border-lavender/50 bg-ink-50/60 px-5 py-3 text-xs text-mauve">
-              {rank ? <>You are <span className="font-bold text-ink">#{rank}</span> all-time with <span className="font-bold text-accent-700">{summary.totalPoints} points</span>.</> : 'Register and get verified to enter the leaderboard.'}
-            </div>
-          </div>
+          {myEvents.length === 0 ? (
+            <p className="mt-3 rounded-2xl border border-dashed border-lavender p-6 text-sm text-mauve/70">
+              You have not registered for anything yet.
+            </p>
+          ) : (
+            <ul className="card mt-3 divide-y divide-lavender/50">
+              {myEvents.slice(0, 6).map((e) => (
+                <li key={e._id} className="flex items-center gap-3 px-5 py-3.5">
+                  <StatusPill status={e.attendanceStatus || 'registered'} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-ink">{e.event?.title || 'Event'}</p>
+                    <p className="text-xs text-mauve/70">
+                      {[e.event?.category, dateRange(e.event?.startDate, e.event?.endDate)].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>
+                  <Link to={`/events/${e.event?.slug}`} className="shrink-0 text-xs font-bold text-accent-700 hover:underline">
+                    Open →
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
     </div>

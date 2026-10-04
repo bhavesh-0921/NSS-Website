@@ -6,7 +6,6 @@ const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { requireAuth } = require('../middleware/auth');
 const { logAudit } = require('../services/audit.service');
-const { assertValidReferrer, createReferral, awardReferralsForSource } = require('../services/referral.service');
 
 const escapeRegex = (s = '') => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -71,11 +70,14 @@ router.get('/:slug', asyncHandler(async (req, res) => {
 router.post('/:slug/register', requireAuth, asyncHandler(async (req, res) => {
   const event = await Event.findOne({ slug: req.params.slug });
   if (!event) throw ApiError.notFound('Event not found');
+  // A donation event is not an attendance event — there is nothing to register
+  // for. Blocked server-side, not just hidden in the UI.
+  if (event.donation?.enabled) {
+    throw ApiError.badRequest('This is a donation drive — contribute on the donation page instead');
+  }
   if (event.registrationState !== 'open') {
     throw ApiError.badRequest('Registration is closed for this event');
   }
-
-  assertValidReferrer(req.body?.referrerEmail, req.user);
 
   const existing = await Registration.findOne({ event: event._id, student: req.user._id });
   if (existing && existing.status === 'registered') {
@@ -92,22 +94,7 @@ router.post('/:slug/register', requireAuth, asyncHandler(async (req, res) => {
     existing.status = 'registered';
     registration = await existing.save();
   } else {
-    registration = await Registration.create({
-      event: event._id,
-      student: req.user._id,
-      referrerEmail: String(req.body?.referrerEmail || '').toLowerCase().trim(),
-    });
-  }
-
-  if (registration.referrerEmail) {
-    // sourceId is the registration itself → referrer gets points only when
-    // THIS student's participation is verified
-    await createReferral({
-      referrerEmail: registration.referrerEmail,
-      referredUser: req.user,
-      sourceType: 'event',
-      sourceId: registration._id,
-    });
+    registration = await Registration.create({ event: event._id, student: req.user._id });
   }
 
   await logAudit({

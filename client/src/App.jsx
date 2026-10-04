@@ -22,8 +22,6 @@ import StudentLayout from './pages/student/StudentLayout';
 import StudentDashboard from './pages/student/StudentDashboard';
 import Profile from './pages/student/Profile';
 import MyEvents from './pages/student/MyEvents';
-import Impact from './pages/student/Impact';
-import Achievements from './pages/student/Achievements';
 
 import AdminLayout from './pages/admin/AdminLayout';
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -34,7 +32,6 @@ import AdminCampaign from './pages/admin/AdminCampaign';
 import AdminCampaigns from './pages/admin/AdminCampaigns';
 import AdminContributions from './pages/admin/AdminContributions';
 import AdminDonations from './pages/admin/AdminDonations';
-import AdminImpact from './pages/admin/AdminImpact';
 import AdminStudents from './pages/admin/AdminStudents';
 import AdminReports from './pages/admin/AdminReports';
 import AdminMedia from './pages/admin/AdminMedia';
@@ -124,8 +121,6 @@ export default function App() {
           <Route index element={<StudentDashboard />} />
           <Route path="profile" element={<Profile />} />
           <Route path="events" element={<MyEvents />} />
-          <Route path="impact" element={<Impact />} />
-          <Route path="achievements" element={<Achievements />} />
         </Route>
 
         <Route
@@ -147,7 +142,6 @@ export default function App() {
           <Route path="campaigns/:slug" element={<AdminCampaign />} />
           <Route path="contributions" element={<AdminContributions />} />
           <Route path="donations" element={<AdminDonations />} />
-          <Route path="impact" element={<AdminImpact />} />
           <Route path="students" element={<AdminStudents />} />
           <Route path="reports" element={<AdminReports />} />
         </Route>

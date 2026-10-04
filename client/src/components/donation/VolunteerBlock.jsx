@@ -55,7 +55,7 @@ export default function VolunteerBlock({ prompt, enabled, onToggle, value, onCha
               <Input
                 value={value.rollNo}
                 onChange={(e) => set('rollNo', e.target.value)}
-                placeholder="e.g. 2025011444"
+                placeholder="Enter their roll number"
                 className={errors.volunteerRollNo ? 'border-red-400' : ''}
               />
             </Field>

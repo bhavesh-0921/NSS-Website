@@ -1,11 +1,11 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { Award, CalendarCheck2, LayoutDashboard, Trophy, UserRound } from 'lucide-react';
+import { CalendarCheck2, LayoutDashboard, UserRound } from 'lucide-react';
 
+// No Impact / Achievements tabs — the points-and-badges system was retired.
+// What remains is simply: the events you registered for, and your profile.
 const TABS = [
   { to: '/student', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/student/events', label: 'My Events', icon: CalendarCheck2 },
-  { to: '/student/impact', label: 'Impact', icon: Trophy },
-  { to: '/student/achievements', label: 'Achievements', icon: Award },
   { to: '/student/profile', label: 'Profile', icon: UserRound },
 ];
 

@@ -181,9 +181,8 @@ export default function AdminParticipants() {
           </div>
 
           <p className="text-xs leading-relaxed text-mauve/70">
-            Verifying attendance awards <span className="font-bold text-accent-600">20 impact points</span>
-            {event?.category === 'Blood Donation' ? ' + 50 blood-donation points' : ''} and unlocks any referral points the
-            student earned. Every verification is written to the audit trail.
+            Verifying records the student's attendance against their service record. Every verification is written to
+            the audit trail.
           </p>
         </>
       )}
@@ -195,7 +194,7 @@ export default function AdminParticipants() {
         busy={bulk.busy}
         danger={false}
         title="Verify attendance"
-        body={`Mark ${selected.size} student(s) PRESENT and award impact points? This is written to the audit trail.`}
+        body={`Mark ${selected.size} student(s) PRESENT? This is written to the audit trail.`}
         confirmLabel="Verify attendance"
       />
     </div>

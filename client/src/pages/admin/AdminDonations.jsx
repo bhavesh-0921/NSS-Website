@@ -158,7 +158,7 @@ export default function AdminDonations() {
         Pipeline:{' '}
         <span className="font-semibold text-ink/70">awaiting review → allot slot → send reminder → mark received</span>.
         Items must have a slot before they can be marked received. Every action is written to the audit trail, and the CSV
-        export carries the volunteer credits so recognition can be written up at the end of the drive.
+        export carries the volunteer credits so the cell can thank everyone who took part.
       </p>
     </div>
   );

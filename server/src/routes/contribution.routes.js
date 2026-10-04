@@ -5,8 +5,6 @@ const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { requireAuth } = require('../middleware/auth');
 const { logAudit } = require('../services/audit.service');
-const { awardImpact } = require('../services/impact.service');
-const { awardReferralsForSource } = require('../services/referral.service');
 const { activeProvider, verifySignature } = require('../services/payment.service');
 
 // Confirms a monetary contribution's payment. With Razorpay this verifies the
@@ -52,18 +50,6 @@ router.post('/:id/payment', requireAuth, asyncHandler(async (req, res) => {
   contribution.verifiedAt = new Date();
   contribution.verifiedBy = null; // auto-verified by payment
   await contribution.save();
-
-  await awardImpact({
-    studentId: contribution.student,
-    actionType: 'campaign_contribution',
-    sourceType: 'contribution',
-    sourceId: contribution._id,
-    title: `Contributed ₹${contribution.amount} to ${campaign?.name || 'campaign'}`,
-    verifiedBy: 'system:payment',
-    metadata: { amount: contribution.amount, campaign: campaign?.slug },
-  });
-
-  await awardReferralsForSource({ sourceType: 'campaign', sourceId: contribution._id });
 
   await logAudit({
     actor: req.user._id,

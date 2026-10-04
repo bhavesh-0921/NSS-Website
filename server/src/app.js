@@ -34,7 +34,6 @@ app.use('/api/contributions', require('./routes/contribution.routes'));
 // Public AAYANSH'26 donation drive — pledges, payment confirmation and status
 // lookup. No sign-in: the donor's own details on the form are the record.
 app.use('/api/donations', require('./routes/donation.routes'));
-app.use('/api/leaderboard', require('./routes/leaderboard.routes'));
 app.use('/api/admin', require('./routes/admin.routes'));
 
 app.use(notFound);

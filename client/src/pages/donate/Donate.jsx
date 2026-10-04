@@ -257,7 +257,7 @@ export default function Donate() {
                 <Input
                   value={donor.rollNo}
                   onChange={(e) => setDonorField('rollNo', e.target.value)}
-                  placeholder="e.g. 2025021122"
+                  placeholder="Enter your roll number"
                   className={showErrors && errors.rollNo ? 'border-red-400' : ''}
                 />
               </Field>

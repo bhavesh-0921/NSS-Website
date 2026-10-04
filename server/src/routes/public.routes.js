@@ -1,6 +1,5 @@
 const router = require('express').Router();
 const asyncHandler = require('../utils/asyncHandler');
-const PointRule = require('../models/PointRule');
 const Media = require('../models/Media');
 const Report = require('../models/Report');
 const Setting = require('../models/Setting');
@@ -29,12 +28,6 @@ router.get('/site', asyncHandler(async (_req, res) => {
 
 router.get('/stats', asyncHandler(async (_req, res) => {
   live(res).json({ stats: await getPlatformStats() });
-}));
-
-// Point values are public so students understand how recognition works
-router.get('/impact-rules', asyncHandler(async (_req, res) => {
-  const rules = await PointRule.find().sort({ points: -1 }).lean();
-  res.json({ rules });
 }));
 
 router.get('/media', asyncHandler(async (req, res) => {

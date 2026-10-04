@@ -33,6 +33,8 @@ export default function EventDetail() {
   const open = event.registrationState === 'open';
   const completed = event.computedStatus === 'completed';
   const registered = Boolean(myRegistration);
+  // A donation event takes no registrations: students give, they don't sign up.
+  const isDonation = Boolean(event.donation?.enabled);
 
   async function register() {
     setRegState({ busy: true, msg: null, error: null });
@@ -204,6 +206,10 @@ export default function EventDetail() {
               </div>
             )}
 
+            {/* Registration is for attendance-based events only. On a donation
+                event people simply give — there is nothing to register for — so
+                the entire card (and the "N registered" line) is hidden. */}
+            {!isDonation && (
             <div className="card p-6">
               <dl className="space-y-4 text-sm">
                 <div className="flex gap-3">
@@ -281,7 +287,7 @@ export default function EventDetail() {
                     {regState.msg && <p className="text-xs font-semibold text-emerald-600">{regState.msg}</p>}
                     {regState.error && <p className="text-xs font-semibold text-red-600">{regState.error}</p>}
                     <p className="text-[11px] leading-relaxed text-mauve/70">
-                      Your friend earns recognition only after your attendance is verified — no points for empty claims.
+                      If a friend inspired you to register, add their MMMUT email above so the cell can thank them.
                     </p>
                   </div>
                 ) : (
@@ -289,11 +295,13 @@ export default function EventDetail() {
                 )}
               </div>
             </div>
+            )}
 
-            <div className="rounded-2xl border border-lavender/50 bg-white p-5 text-xs leading-relaxed text-mauve">
-              Verified participation earns <span className="font-bold text-accent-600">20 impact points</span> (blood donation
-              camps add 50). Points build your service record and recognition on the platform.
-            </div>
+            {!isDonation && (
+              <div className="rounded-2xl border border-lavender/50 bg-white p-5 text-xs leading-relaxed text-mauve">
+                Registration closes before the event. Bring a college ID and report to the coordinator on arrival.
+              </div>
+            )}
           </aside>
         </div>
       </div>

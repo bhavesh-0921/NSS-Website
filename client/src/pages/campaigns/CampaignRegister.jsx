@@ -310,8 +310,7 @@ export default function CampaignRegister() {
                   />
                 </Field>
                 <p className="rounded-2xl bg-ink-50 p-4 text-xs leading-relaxed text-mauve">
-                  100% of funds go to purchasing campaign items. Impact points are the same for every contribution — the
-                  platform never ranks students by money.
+                  100% of funds go to purchasing campaign items. The platform never ranks students by money.
                 </p>
               </>
             )}

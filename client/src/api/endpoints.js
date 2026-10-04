@@ -12,7 +12,6 @@ export const authApi = {
 
 export const publicApi = {
   stats: () => request('/stats'),
-  impactRules: () => request('/impact-rules'),
   media: (query = '') => request(`/media${query}`),
   reports: () => request('/reports'),
   site: () => request('/site'),
@@ -28,9 +27,6 @@ export const eventsApi = {
 export const studentApi = {
   overview: () => request('/student/overview'),
   registrations: () => request('/student/registrations'),
-  impact: () => request('/student/impact'),
-  achievements: () => request('/student/achievements'),
-  contributions: () => request('/student/contributions'),
 };
 
 export const campaignApi = {
@@ -54,10 +50,6 @@ export const donationApi = {
     request(`/donations/${slug}/pledge/${reference}?mobile=${encodeURIComponent(mobile)}`),
 };
 
-export const leaderboardApi = {
-  get: (range = 'overall') => request(`/leaderboard?range=${range}`),
-};
-
 export const adminApi = {
   overview: () => request('/admin/overview'),
   events: () => request('/admin/events'),
@@ -79,9 +71,6 @@ export const adminApi = {
   donationAction: (id, body) => request(`/admin/donations/${id}`, { method: 'PATCH', body }),
   students: (query = '') => request(`/admin/students${query}`),
   setRole: (id, role) => request(`/admin/students/${id}/role`, { method: 'PATCH', body: { role } }),
-  impactRecords: (query = '') => request(`/admin/impact-records${query}`),
-  recognitions: () => request('/admin/recognitions'),
-  awardRecognition: (body) => request('/admin/recognitions', { method: 'POST', body }),
   auditLogs: (limit = 50) => request(`/admin/audit-logs?limit=${limit}`),
   stats: () => request('/admin/stats'),
   updateStats: (body) => request('/admin/stats', { method: 'PATCH', body }),

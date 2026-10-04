@@ -52,8 +52,6 @@ const contributionSchema = new mongoose.Schema(
     verifiedAt: { type: Date, default: null },
     rejectNote: { type: String, default: '' },
 
-    // referral captured at contribution time (see referral.service)
-    referrerEmail: { type: String, lowercase: true, trim: true, default: '' },
     notes: { type: String, default: '' },
   },
   { timestamps: true }

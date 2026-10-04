@@ -170,7 +170,7 @@ export default function CampaignLanding() {
                 {[
                   { step: 'Register', text: 'Sign in with your Google account and choose what you will contribute — items, funds, or your time.' },
                   { step: 'Collection', text: cfg.acceptsPhysical ? 'Request a hostel pickup at a slot that suits you, or drop items at the NSS office desk.' : 'Contributions are coordinated by the NSS team.' },
-                  { step: 'Verification & recognition', text: 'The team verifies every contribution. You earn impact points and your contribution shows on your service record.' },
+                  { step: 'Verification & recognition', text: 'The team verifies every contribution and it shows on your service record.' },
                 ].map((s, i) => (
                   <div key={s.step} className="card p-6">
                     <span className="grid h-9 w-9 place-items-center rounded-full bg-accent-600 font-display text-sm font-bold text-white">

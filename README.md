@@ -2,9 +2,11 @@
 
 The official digital platform for **NSS MMMUT** (Madan Mohan Malaviya University of Technology, Gorakhpur). It replaces the fragmented Google Forms + Sheets + Drive + WhatsApp workflow with one product:
 
-> discover events → register with your Google account → participate → get verified → earn impact points → build a service record
+> discover events → register with your Google account → participate → get verified → keep a service record
 
-**Phase 1 (this repository):** public website + event directory + Google auth (any Google account can sign up) + student portal + verified impact/recognition system + the complete AAYANSH campaign workflow + the admin operations console that runs it. The campaign engine is generic — PARARTH and GOONJ are seeded instances of the same system, and the Social Internship module slots in later without a rebuild.
+**Phase 1 (this repository):** public website + event directory + Google auth (any Google account can sign up) + student portal + the complete AAYANSH'26 donation drive + the admin operations console that runs it. Campaigns are data, so PARARTH and GOONJ reuse the same engine, and the Social Internship module slots in later without a rebuild.
+
+> **The points, leaderboard and achievement system has been retired.** There is no score, no rank and no recognition ledger anywhere in the platform. A student's service record shows *what they took part in* (events registered, events attended, campaigns joined) — never a number, and never a ranking against peers. Attendance verification still records participation; it just awards nothing.
 
 ---
 
@@ -23,7 +25,7 @@ npm run dev
 - Web app → http://localhost:5173
 - API → http://localhost:4000 (health check at `/api/health`)
 
-On first boot the API starts an **in-memory MongoDB** (dev only) and auto-seeds it with realistic demo data: **AAYANSH 2026 as the single live campaign** (with contributions in every pipeline state), 12 users, impact records, referrals and recognitions. The event directory is intentionally empty — events created in the admin console appear there.
+On first boot the API starts an **in-memory MongoDB** (dev only). The database starts **empty** — there is no demo content. The one exception is `npm run seed:aayansh`, which creates the AAYANSH'26 donation event; every other event is created by the team in the admin console.
 
 > The in-memory DB resets when the server restarts. For real development, set `USE_MEMORY_DB=false` and point `MONGODB_URI` at a local `mongod` or MongoDB Atlas in `server/.env`.
 
@@ -46,7 +48,7 @@ cd server && npm run smoke            # the core platform journeys
 cd server && npm run smoke:donations  # the AAYANSH'26 donation pipeline
 ```
 
-`npm run smoke` runs 50 end-to-end checks: the open sign-up policy, auth guards, event registration with referral rules, the physical pickup → receive → verify pipeline, mock payment auto-verification, impact points, leaderboard, CSV exports and recognitions.
+`npm run smoke` runs end-to-end checks on: the open sign-up policy, auth guards, event registration, attendance verification, the physical pickup → receive → verify pipeline, mock payment auto-verification, CSV exports, and that every retired points/leaderboard endpoint now returns 404.
 
 `npm run smoke:donations` runs 88 checks over the donation drive: field validation, the two-factor pledge lookup, the admin allot → WhatsApp reminder → received pipeline, the rule that items cannot be received before a slot exists, mock-gateway payments, permissions, filters and the CSV export. It needs the AAYANSH event to exist:
 
@@ -75,6 +77,22 @@ donor's own typed details are the record.
 | `/admin/donations` | admin | the pledge desk — allot, remind, approve, export |
 | `/admin/events` → edit event | admin | donation settings, or tick "accepts donations" |
 
+### Two kinds of event
+
+An event is either a **regular event** or a **donation drive**, and the kind is
+decided entirely by one field: `donation.enabled` (Admin → Events → edit).
+
+| | Regular event | Donation drive |
+|---|---|---|
+| How you take part | register online, show your ID on the day | just donate — no sign-in, no registration |
+| Registration button | shown | **hidden entirely** |
+| `POST /events/:slug/register` | works | **rejected server-side (400)** |
+| Pledges | — | money and/or stationery items |
+
+The registration block is enforced on the **server**, not just hidden in the
+UI, so a donation event cannot be registered for even by calling the API
+directly. Both suites check this.
+
 ### The two donation types
 
 - **Money** — any amount between the configured min and max. Creates a gateway
@@ -101,8 +119,7 @@ slot clears the reminder flag, because the donor has to be told again.
 
 Optional, and all-or-nothing: name / branch / roll number / mobile. Captured as
 plain text, not a User reference — the volunteer may never have a portal
-account. It is written into the CSV export so recognition can be done at the end
-of the drive.
+account. It is written into the CSV export so the cell can thank everyone who took part.
 
 ### WhatsApp
 
@@ -202,8 +219,8 @@ retired; `CLIENT_ORIGIN` still exists for split-host setups.
 server/                 Express API
   src/config/           env + db connection (memory/Atlas switch)
   src/models/           13 Mongoose models (users, events, campaigns, contributions, impact…)
-  src/services/         impact points, referrals, payments, audit, stats
-  src/routes/           auth, public, events, student, campaigns, contributions, leaderboard, admin
+  src/services/         whatsapp, payments, audit, stats
+  src/routes/           auth, public, events, student, donations, campaigns, contributions, admin
   src/seed/seed.js      demo content — replace with real data before launch
   scripts/smoke.js      46-check end-to-end suite
 client/                 React SPA (Vite + Tailwind)

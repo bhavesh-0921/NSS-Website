@@ -8,7 +8,6 @@ const asyncHandler = require('../utils/asyncHandler');
 const validate = require('../middleware/validate');
 const { requireAuth } = require('../middleware/auth');
 const { logAudit } = require('../services/audit.service');
-const { assertValidReferrer, createReferral } = require('../services/referral.service');
 const { createOrder, activeProvider } = require('../services/payment.service');
 
 const escapeRegex = (s = '') => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -84,9 +83,8 @@ router.post('/:slug/contribution', requireAuth, validate(contributionSchema), as
   }
 
   const cfg = campaign.configuration || {};
-  assertValidReferrer(data.referrerEmail, req.user);
 
-  const contribution = { campaign: campaign._id, student: req.user._id, type: data.type, notes: data.notes, referrerEmail: String(data.referrerEmail || '').toLowerCase().trim() };
+  const contribution = { campaign: campaign._id, student: req.user._id, type: data.type, notes: data.notes };
 
   if (data.type === 'physical') {
     if (!cfg.acceptsPhysical) throw ApiError.badRequest('This campaign does not accept physical items');
@@ -142,15 +140,6 @@ router.post('/:slug/contribution', requireAuth, validate(contributionSchema), as
   }
 
   const doc = await Contribution.create(contribution);
-
-  if (data.referrerEmail) {
-    await createReferral({
-      referrerEmail: doc.referrerEmail,
-      referredUser: req.user,
-      sourceType: 'campaign',
-      sourceId: doc._id,
-    });
-  }
 
   await logAudit({
     actor: req.user._id,
