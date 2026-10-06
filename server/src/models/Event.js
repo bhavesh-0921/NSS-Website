@@ -15,6 +15,10 @@ const eventSchema = new mongoose.Schema(
     location: { type: String, default: 'MMMUT Campus, Gorakhpur' },
     capacity: { type: Number, default: 0 }, // 0 = unlimited
     image: { type: String, default: '' },
+    // Supporting photos. `image` is the banner; these are the full set shown
+    // on the event page. Stored through the platform image store as URLs, so
+    // each is compressed in the browser before it ever reaches the database.
+    gallery: { type: [{ type: String }], default: [] },
     registrationOpen: { type: Boolean, default: true },
     registrationDeadline: { type: Date, default: null },
     isCancelled: { type: Boolean, default: false },

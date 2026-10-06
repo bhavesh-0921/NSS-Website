@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, Clock, HeartHandshake, IndianRupee, Info, MapPin, Package, Ticket, UserCheck, Users } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock, HeartHandshake, IndianRupee, Info, MapPin, Package, Ticket, UserCheck, Users, X } from 'lucide-react';
 import useApi from '../hooks/useApi';
 import { eventsApi } from '../api/endpoints';
 import { useAuth } from '../context/AuthContext';
@@ -19,6 +19,37 @@ export default function EventDetail() {
   const [regState, setRegState] = useState({ busy: false, msg: null, error: null });
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelState, setCancelState] = useState({ busy: false, error: null });
+  // Banner fit is decided by the photo itself: a portrait frame letterboxes
+  // on the ink background instead of being cropped to a stripe.
+  const [bannerFit, setBannerFit] = useState('object-cover');
+  const [lightbox, setLightbox] = useState(null);
+
+  // Every photo the event owns, de-duplicated, banner first. The banner
+  // fallback (/images/hero-welcome.jpg) is deliberately NOT included — it is
+  // decoration, not a photo of this event.
+  const photos = [];
+  const rememberPhoto = (src) => {
+    if (src && !photos.includes(src)) photos.push(src);
+  };
+  rememberPhoto(data?.event?.image);
+  (data?.event?.gallery || []).forEach(rememberPhoto);
+
+  // Lightbox: scroll locks and arrows/escape work while it is open.
+  useEffect(() => {
+    if (lightbox === null) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setLightbox(null);
+      else if (e.key === 'ArrowRight') setLightbox((i) => (i + 1) % photos.length);
+      else if (e.key === 'ArrowLeft') setLightbox((i) => (i - 1 + photos.length) % photos.length);
+    };
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lightbox, photos.length]);
 
   if (loading) return <LoadingState label="Loading event…" />;
   if (error) {
@@ -63,7 +94,15 @@ export default function EventDetail() {
     <>
       {/* banner */}
       <div className="relative h-72 overflow-hidden bg-ink-900 sm:h-96">
-        <img src={event.image || '/images/hero-welcome.jpg'} alt={event.title} className="h-full w-full object-cover opacity-85" />
+        <img
+          src={event.image || '/images/hero-welcome.jpg'}
+          alt={event.title}
+          onLoad={(e) => {
+            const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+            setBannerFit(w < h ? 'object-contain' : 'object-cover');
+          }}
+          className={`h-full w-full ${bannerFit} opacity-85`}
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/40 to-ink-900/10" />
         <div className="container-page absolute inset-x-0 bottom-0 pb-8">
           <Link to="/events" className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-white/70 transition hover:text-white">
@@ -119,6 +158,42 @@ export default function EventDetail() {
                 </div>
               )}
             </div>
+
+            {/* Every photo the admin uploaded, listed in full. Thumbnails are
+                cropped only for the grid's rhythm — tapping one opens the
+                lightbox, where the original frame is shown complete. */}
+            {photos.length > 0 && (
+              <section className="mt-8">
+                <h2 className="font-display text-xl font-bold text-ink">
+                  {photos.length > 1 ? 'Photos' : 'Photo'}
+                </h2>
+                <p className="mt-1.5 text-sm text-mauve">
+                  Tap any photo to see the full frame — nothing is cropped.
+                </p>
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {photos.map((src, i) => (
+                    <button
+                      key={src}
+                      type="button"
+                      onClick={() => setLightbox(i)}
+                      aria-label={`View photo ${i + 1} full size`}
+                      className="group relative overflow-hidden border border-ink/10 bg-ink-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600"
+                    >
+                      <img
+                        src={src}
+                        alt=""
+                        loading="lazy"
+                        className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-ink-900/0 transition-colors duration-300 group-hover:bg-ink-900/20"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {completed && event.report?.summary && (
               <section id="report" className="mt-8 scroll-mt-24 rounded-2xl border border-lavender bg-ink-50 p-6 sm:p-8">
@@ -305,6 +380,58 @@ export default function EventDetail() {
           </aside>
         </div>
       </div>
+
+      {/* full-frame lightbox — the one place an uploaded photo is shown whole */}
+      {lightbox !== null && photos.length > 0 && (
+        <div
+          className="fixed inset-0 z-[95] flex flex-col bg-ink-900/95 p-4 backdrop-blur-sm sm:p-8"
+          onClick={(e) => e.target === e.currentTarget && setLightbox(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Event photo ${lightbox + 1} of ${photos.length}`}
+        >
+          <div className="flex items-center justify-between gap-4">
+            <p className="font-mono text-xs uppercase tracking-[0.3em] text-white/60">
+              {String(lightbox + 1).padStart(2, '0')}
+              <span className="mx-2 text-white/30">/</span>
+              {String(photos.length).padStart(2, '0')}
+            </p>
+            <button
+              onClick={() => setLightbox(null)}
+              aria-label="Close photo"
+              className="grid h-10 w-10 place-items-center rounded border border-white/25 bg-white/[0.06] text-white transition-all duration-200 hover:border-white hover:bg-white hover:text-indigo"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="relative flex min-h-0 flex-1 items-center justify-center">
+            <img src={photos[lightbox]} alt="" className="max-h-full max-w-full object-contain" />
+            {photos.length > 1 && (
+              <>
+                <button
+                  onClick={() => setLightbox((i) => (i - 1 + photos.length) % photos.length)}
+                  aria-label="Previous photo"
+                  className="absolute left-0 grid h-11 w-11 place-items-center rounded border border-white/25 bg-white/[0.06] text-white backdrop-blur-[2px] transition-all duration-200 hover:border-white hover:bg-white hover:text-indigo sm:left-4"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  onClick={() => setLightbox((i) => (i + 1) % photos.length)}
+                  aria-label="Next photo"
+                  className="absolute right-0 grid h-11 w-11 place-items-center rounded border border-white/25 bg-white/[0.06] text-white backdrop-blur-[2px] transition-all duration-200 hover:border-white hover:bg-white hover:text-indigo sm:right-4"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </>
+            )}
+          </div>
+
+          <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.25em] text-white/40">
+            Full frame · uncropped
+          </p>
+        </div>
+      )}
 
       <ConfirmDialog
         open={confirmCancel}

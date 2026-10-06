@@ -86,6 +86,18 @@ export default {
           '0%, 100%': { opacity: '0.5', transform: 'scale(0.985)' },
           '50%': { opacity: '1', transform: 'scale(1)' },
         },
+        // hero: the accent hairline beside the kicker draws itself in on
+        // every slide change — small, but it makes the copy feel authored
+        herorule: {
+          '0%': { transform: 'scaleX(0)' },
+          '100%': { transform: 'scaleX(1)' },
+        },
+        // hero: autoplay progress hairline. Linear, keyed on the slide index
+        // so each new slide starts a fresh bar.
+        heroprogress: {
+          '0%': { transform: 'scaleX(0)' },
+          '100%': { transform: 'scaleX(1)' },
+        },
       },
       animation: {
         'fade-up': 'fadeup 0.7s ease-out both',
@@ -94,6 +106,8 @@ export default {
         'kenburns-slow': 'kenburns 18s ease-out forwards',
         bootsweep: 'bootsweep 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite',
         breathe: 'breathe 2.6s ease-in-out infinite',
+        'hero-rule': 'herorule 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both',
+        'hero-progress': 'heroprogress linear both',
       },
     },
   },

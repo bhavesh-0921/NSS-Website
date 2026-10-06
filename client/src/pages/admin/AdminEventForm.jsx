@@ -5,10 +5,18 @@ import useApi from '../../hooks/useApi';
 import { adminApi } from '../../api/endpoints';
 import Button from '../../components/ui/Button';
 import ImageUploadField from '../../components/ui/ImageUploadField';
+import MultiImageUpload from '../../components/ui/MultiImageUpload';
 import { Field, Input, Select, Textarea } from '../../components/ui/Form';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 
-const CATEGORIES = ['Blood Donation', 'Environment', 'Cleanliness', 'Health', 'Education', 'Awareness', 'Orientation', 'Cultural', 'Other'];
+/**
+ * Preset categories. "Donation" replaces the old catch-all "Other" — the cell
+ * now runs AAYANSH-style drives as a first-class type. Anything not on this
+ * list (including "Other" on legacy events) is edited through the typed
+ * custom slot instead of being silently bucketed.
+ */
+const CATEGORIES = ['Blood Donation', 'Donation', 'Environment', 'Cleanliness', 'Health', 'Education', 'Awareness', 'Orientation', 'Cultural'];
+const CUSTOM_CATEGORY = '__custom__';
 const IMAGES = [
   { v: '/images/event-blood.jpg', l: 'Blood / medical' },
   { v: '/images/event-plantation.jpg', l: 'Plantation' },
@@ -52,7 +60,7 @@ const DONATION_DEFAULT = {
 
 const EMPTY = {
   title: '', category: 'Education', startDate: '', endDate: '', location: 'MMMUT Campus, Gorakhpur',
-  capacity: 0, image: '/images/hero-welcome.jpg', description: '', longDescription: '', whyItMatters: '',
+  capacity: 0, image: '/images/hero-welcome.jpg', gallery: [], description: '', longDescription: '', whyItMatters: '',
   whatStudentsDo: '', whoCanParticipate: 'All MMMUT students', registrationOpen: true, registrationDeadline: '',
 };
 
@@ -84,9 +92,16 @@ export default function AdminEventForm() {
   async function handleSubmit(e) {
     e.preventDefault();
     setSave({ busy: true, error: null });
+    const category = String(f.category || '').trim();
+    if (category.length < 2) {
+      setSave({ busy: false, error: 'Pick a category, or type a custom one.' });
+      return;
+    }
     const payload = {
       ...f,
+      category,
       capacity: Number(f.capacity) || 0,
+      gallery: (f.gallery || []).filter(Boolean),
       startDate: f.startDate ? new Date(f.startDate).toISOString() : '',
       endDate: f.endDate ? new Date(f.endDate).toISOString() : '',
       registrationDeadline: f.registrationDeadline ? new Date(f.registrationDeadline).toISOString() : null,
@@ -117,11 +132,38 @@ export default function AdminEventForm() {
             <Input required value={f.title} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Blood Donation Drive" />
           </Field>
           <Field label="Category" required>
-            <Select value={f.category} onChange={(e) => set({ category: e.target.value })}>
+            {/*
+              Preset select plus a typed custom slot. Any value not on the
+              preset list (a typed category, or "Other" on a legacy event)
+              renders as selected "Custom…" with the raw value below, so the
+              admin always sees exactly what will be saved.
+            */}
+            <Select
+              value={CATEGORIES.includes(f.category) ? f.category : CUSTOM_CATEGORY}
+              onChange={(e) => set({ category: e.target.value === CUSTOM_CATEGORY ? '' : e.target.value })}
+            >
+              {!CATEGORIES.includes(f.category) && (
+                <option value={CUSTOM_CATEGORY}>
+                  {f.category ? `Custom — ${f.category}` : 'Custom — type below…'}
+                </option>
+              )}
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
+              {CATEGORIES.includes(f.category) && (
+                <option value={CUSTOM_CATEGORY}>Custom — type below…</option>
+              )}
             </Select>
+            {!CATEGORIES.includes(f.category) && (
+              <div className="mt-2">
+                <Input
+                  value={f.category}
+                  onChange={(e) => set({ category: e.target.value })}
+                  placeholder="Type your own category, e.g. Tree Plantation"
+                  aria-label="Custom category"
+                />
+              </div>
+            )}
           </Field>
           <Field label="Location">
             <Input value={f.location} onChange={(e) => set({ location: e.target.value })} />
@@ -149,7 +191,15 @@ export default function AdminEventForm() {
               value={f.image}
               onChange={(url) => set({ image: url })}
               aspect="aspect-[16/9]"
-              hint="Upload a real photo from this event — it's compressed and stored automatically."
+              hint="The banner photo — compressed and stored automatically."
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <MultiImageUpload
+              label="Event photos"
+              value={f.gallery || []}
+              onChange={(urls) => set({ gallery: urls })}
+              hint="Everything worth showing from the event. The event page lists them all and opens each one full-size, uncropped."
             />
           </div>
         </div>

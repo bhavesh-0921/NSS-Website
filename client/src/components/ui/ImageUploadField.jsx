@@ -1,9 +1,7 @@
 import { useRef, useState } from 'react';
 import { Loader2, Upload } from 'lucide-react';
 import { adminApi } from '../../api/endpoints';
-
-const MAX_DIMENSION = 1600;
-const QUALITY = 0.85;
+import { compressImageFile } from '../../lib/image';
 
 /**
  * Compress an image file in the browser (canvas → JPEG) so uploads stay
@@ -11,27 +9,7 @@ const QUALITY = 0.85;
  * the served URL: `/api/images/<id>`.
  */
 export async function compressAndUpload(file, onProgress) {
-  const dataUrl = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error('Could not read the file'));
-    reader.readAsDataURL(file);
-  });
-
-  const img = await new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('Not a readable image'));
-    image.src = dataUrl;
-  });
-
-  const scale = Math.min(1, MAX_DIMENSION / Math.max(img.width, img.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(img.width * scale);
-  canvas.height = Math.round(img.height * scale);
-  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-  const compressed = canvas.toDataURL('image/jpeg', QUALITY);
-
+  const compressed = await compressImageFile(file);
   onProgress?.('Uploading…');
   const res = await adminApi.uploadImage(compressed, file.name || 'photo.jpg');
   onProgress?.('Done');
@@ -75,9 +53,12 @@ export default function ImageUploadField({ label = 'Photo', value, onChange, hin
     <div>
       {label && <p className="mb-2 text-sm font-semibold text-ink">{label}</p>}
       <div className="flex items-start gap-4">
+        {/* object-contain, not cover: the preview must show the WHOLE frame
+            exactly as it will appear, letterboxed — cropping here is what
+            made portrait uploads look broken before they ever shipped. */}
         <div className={`w-40 shrink-0 overflow-hidden rounded-xl border border-lavender/60 bg-ink-50 ${aspect}`}>
           {value ? (
-            <img src={value} alt="" className="h-full w-full object-cover" />
+            <img src={value} alt="" className="h-full w-full object-contain" />
           ) : (
             <span className="grid h-full w-full place-items-center font-mono text-[10px] uppercase tracking-widest text-mauve/60">
               No image

@@ -194,6 +194,17 @@ function DonationRow({ d, places, windows, onChanged, onError }) {
           <>
             <p className="max-w-[220px] text-xs leading-relaxed text-ink/75">{d.itemsText}</p>
             {d.itemCount ? <p className="mt-1 text-xs text-mauve">{d.itemCount} items</p> : null}
+            {d.image && (
+              <a
+                href={d.image}
+                target="_blank"
+                rel="noreferrer"
+                title="Open the donor's photo full size"
+                className="mt-2 inline-block border border-ink/10 bg-ink-50 transition hover:border-indigo"
+              >
+                <img src={d.image} alt="Photo of the donated items" className="h-14 w-20 object-contain" />
+              </a>
+            )}
           </>
         )}
       </td>

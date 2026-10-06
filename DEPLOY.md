@@ -20,6 +20,7 @@ defaults to `/api`).
    share.)
 2. **Environment variables** (Settings → Environment Variables, Production):
    - `MONGODB_URI` — the Atlas connection string (same one `sample-api` uses)
+   - `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` — photo storage on Cloudinary's free tier (Dashboard → API Keys). Recommended in production: without them, event photos and donor snapshots are stored in MongoDB, which fills Atlas's 512 MB free tier quickly. Once set, new uploads go to Cloudinary automatically — no migration needed for old images.
    - `JWT_SECRET` — long random string
    - `ADMIN_EMAILS=2025021122@mmmut.ac.in`
    - `GOOGLE_CLIENT_ID` / `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_JWT_SECRET` — copy from `sample-api`

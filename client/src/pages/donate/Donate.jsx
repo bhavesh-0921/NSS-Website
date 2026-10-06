@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, BadgeIndianRupee, CheckCircle2, IndianRupee,
-  PartyPopper, Package, Receipt as ReceiptIcon, ShieldCheck,
+  ArrowLeft, ArrowRight, BadgeIndianRupee, Camera, CheckCircle2, IndianRupee,
+  Loader2, PartyPopper, Package, Receipt as ReceiptIcon, ShieldCheck, X,
 } from 'lucide-react';
 import useApi from '../../hooks/useApi';
 import { donationApi } from '../../api/endpoints';
@@ -11,6 +11,7 @@ import { Field, Input, Textarea } from '../../components/ui/Form';
 import { LoadingState, ErrorState } from '../../components/ui/States';
 import { normalizeIndianMobile } from '../../lib/whatsapp';
 import { validatePledge } from '../../lib/donationValidation';
+import { compressImageFile } from '../../lib/image';
 import { inr } from '../../lib/format';
 import DonationPayment from '../../components/donation/DonationPayment';
 import VolunteerBlock from '../../components/donation/VolunteerBlock';
@@ -46,6 +47,11 @@ export default function Donate() {
   const [amount, setAmount] = useState('');
   const [itemsText, setItemsText] = useState('');
   const [itemCount, setItemCount] = useState('');
+  // A photo of what the student is giving. Compressed in the browser to a
+  // data URL — it only travels to the server with the pledge itself.
+  const [itemPhoto, setItemPhoto] = useState('');
+  const [photo, setPhoto] = useState({ busy: false, error: null });
+  const photoInputRef = useRef(null);
   const [errors, setErrors] = useState({});
   const [submit, setSubmit] = useState({ busy: false, error: null });
   const [payment, setPayment] = useState(null);
@@ -103,6 +109,30 @@ export default function Donate() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  /**
+   * The student's photo of their items. Compression happens here, in the
+   * browser — the file is scaled to 1600px and re-encoded as JPEG before it
+   * is held in memory, so a 6 MB camera shot ships as a few hundred KB with
+   * the pledge itself.
+   */
+  async function handlePhotoFile(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setPhoto({ busy: false, error: 'Please pick an image file (JPG/PNG/WebP).' });
+      return;
+    }
+    setPhoto({ busy: true, error: null });
+    try {
+      const dataUrl = await compressImageFile(file);
+      setItemPhoto(dataUrl);
+      setPhoto({ busy: false, error: null });
+    } catch (err) {
+      setPhoto({ busy: false, error: err.message || 'Could not read that photo.' });
+    }
+  }
+
   async function submitPledge() {
     setSubmit({ busy: true, error: null });
     const body = {
@@ -127,6 +157,7 @@ export default function Donate() {
     else {
       body.itemsText = itemsText.trim();
       if (String(itemCount).trim()) body.itemCount = Number(itemCount);
+      if (itemPhoto) body.imageDataUrl = itemPhoto;
     }
 
     try {
@@ -194,6 +225,10 @@ export default function Donate() {
             );
           })}
         </ol>
+
+        {/* The photo picker lives outside the step conditionals so the chosen
+            file survives Back/Review navigation. */}
+        <input ref={photoInputRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoFile} />
 
         {/* STEP: choose what to give */}
         {step === 'type' && (
@@ -367,6 +402,44 @@ export default function Donate() {
                     />
                   </Field>
                 </div>
+
+                <div className="mt-6 border-t border-lavender/50 pt-5">
+                  <Field
+                    label="Photo of your items (optional)"
+                    hint="One photo is enough. It is compressed right here in your browser before upload — a few hundred KB, no app, no login."
+                    error={photo.error}
+                  >
+                    <div className="flex items-start gap-4">
+                      {itemPhoto && (
+                        <img
+                          src={itemPhoto}
+                          alt="Your donated items"
+                          className="h-24 w-32 shrink-0 border border-ink/10 bg-ink-50 object-contain"
+                        />
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => photoInputRef.current?.click()}
+                          disabled={photo.busy}
+                          className="inline-flex items-center gap-2 rounded border border-lavender bg-white px-4 py-2.5 text-xs font-semibold text-ink transition hover:border-indigo hover:text-indigo disabled:opacity-60"
+                        >
+                          {photo.busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+                          {photo.busy ? 'Compressing…' : itemPhoto ? 'Replace photo' : 'Add a photo'}
+                        </button>
+                        {itemPhoto && (
+                          <button
+                            type="button"
+                            onClick={() => setItemPhoto('')}
+                            className="inline-flex items-center gap-2 rounded border border-transparent px-3 py-2.5 text-xs font-semibold text-mauve transition hover:text-red-600"
+                          >
+                            <X className="h-4 w-4" /> Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </Field>
+                </div>
               </div>
             )}
 
@@ -399,6 +472,7 @@ export default function Donate() {
                 ['Donating', type === 'monetary' ? `${inr(Number(amount))} online` : 'Stationery items'],
                 type === 'items' ? ['Items', itemsText] : null,
                 type === 'items' && itemCount ? ['Item count', itemCount] : null,
+                type === 'items' && itemPhoto ? ['Photo', '1 photo attached'] : null,
                 ['Name', donor.name],
                 ['Branch', donor.branch],
                 ['Roll number', donor.rollNo],

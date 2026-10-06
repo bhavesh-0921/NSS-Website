@@ -71,6 +71,10 @@ const donationSchema = new mongoose.Schema(
     // itemCount is the headline number the team reports.
     itemsText: { type: String, default: '' },
     itemCount: { type: Number, default: null },
+    // Optional photo the donor took of their items — a URL into whichever
+    // store is active: Cloudinary's secure_url in production, or
+    // /api/images/<id> for the MongoDB fallback used in dev.
+    image: { type: String, default: '' },
 
     // gateway — mirrors the campaign engine, stores ids only, never card data
     payment: {
@@ -138,6 +142,7 @@ donationSchema.methods.toPublicJSON = function () {
     amount: this.amount,
     itemsText: this.itemsText,
     itemCount: this.itemCount,
+    image: this.image,
     payment: {
       provider: this.payment?.provider,
       orderId: this.payment?.orderId,

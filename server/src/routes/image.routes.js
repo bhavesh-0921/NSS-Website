@@ -4,6 +4,7 @@ const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { logAudit } = require('../services/audit.service');
+const { storeImage } = require('../services/imageStorage.service');
 
 const MAX_BYTES = 4 * 1024 * 1024; // 4 MB hard cap on any stored image
 
@@ -20,6 +21,9 @@ router.get('/:id', asyncHandler(async (req, res) => {
 
 // Upload (admin only). Body: { dataUrl, filename? } — a data URL
 // produced by the browser (already canvas-compressed on the client side).
+// The route validates and then hands the bytes to imageStorage.service,
+// which puts them on Cloudinary in production (falling back to MongoDB if
+// Cloudinary is unconfigured or unreachable).
 router.post('/', requireAuth, requireRole('admin'), asyncHandler(async (req, res) => {
   const { dataUrl, filename } = req.body || {};
   if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
@@ -32,21 +36,22 @@ router.post('/', requireAuth, requireRole('admin'), asyncHandler(async (req, res
   if (buffer.length === 0) throw ApiError.badRequest('Empty image');
   if (buffer.length > MAX_BYTES) throw ApiError.badRequest('Image too large — keep it under 4 MB');
 
-  const doc = await Image.create({
-    filename: (filename || 'image').slice(0, 120),
+  const safeName = (filename || 'image').slice(0, 120);
+  const { imageUrl, storage, id } = await storeImage({
+    dataUrl,
+    buffer,
     contentType,
-    size: buffer.length,
+    filename: safeName,
     uploadedBy: req.user._id,
-    data: buffer,
   });
   await logAudit({
     actor: req.user._id,
     action: 'image.upload',
     entityType: 'image',
-    entityId: doc._id,
-    newState: { filename: doc.filename, size: doc.size },
+    entityId: id ?? null,
+    newState: { filename: safeName, size: buffer.length, storage },
   });
-  res.status(201).json({ id: doc._id, imageUrl: `/api/images/${doc._id}`, size: doc.size });
+  res.status(201).json({ id, imageUrl, size: buffer.length, storage });
 }));
 
 module.exports = router;

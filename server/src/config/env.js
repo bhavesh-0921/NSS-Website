@@ -26,6 +26,13 @@ const env = {
   PAYMENT_PROVIDER: process.env.PAYMENT_PROVIDER || 'mock',
   RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID || '',
   RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET || '',
+  // Photo storage. Production sets all three so event photos and donor
+  // snapshots land on Cloudinary (25 GB free) instead of MongoDB Atlas
+  // (512 MB free); leave them empty in dev and the platform keeps using the
+  // built-in Mongo image store with no configuration at all.
+  CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || '',
+  CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || '',
+  CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || '',
   CLIENT_ORIGIN: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
 };
 
@@ -60,6 +67,14 @@ if (LEGACY_DOMAIN_VAR) {
 }
 console.log(
   `[config] sign-in is open: any Google account can sign up. Admins (${env.ADMIN_EMAILS.join(', ') || 'none'}) come from ADMIN_EMAILS.`
+);
+env.CLOUDINARY_ENABLED = Boolean(
+  env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET
+);
+console.log(
+  env.CLOUDINARY_ENABLED
+    ? `[config] photo store: Cloudinary (${env.CLOUDINARY_CLOUD_NAME})`
+    : '[config] photo store: MongoDB — set CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET to use Cloudinary'
 );
 if (!env.ADMIN_EMAILS.length) {
   console.warn(

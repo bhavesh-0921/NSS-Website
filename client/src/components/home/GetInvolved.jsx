@@ -1,19 +1,35 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
+import { useAuth } from '../../context/AuthContext';
 
 /**
  * "05 — Get involved": plain rows with hairline dividers. No cards.
+ *
+ * The "Sign in" row is written for visitors. The moment somebody IS signed
+ * in, that slot in the journey becomes their record instead — nobody gets
+ * invited to sign in when they already are.
  */
 export default function GetInvolved() {
   const site = useSite();
+  const { user } = useAuth();
+  const rows = site.getInvolved.map((item) =>
+    user && item.to === '/login'
+      ? {
+          ...item,
+          title: 'Open your dashboard',
+          text: 'Your service record — registrations, service hours and recognitions, all in one place.',
+          to: '/student',
+        }
+      : item
+  );
   return (
     <section className="border-t border-ink/10 bg-paper py-20 sm:py-28">
       <div className="container-page">
         <p className="eyebrow">Get involved</p>
 
         <div className="mt-8">
-          {site.getInvolved.map((item) => (
+          {rows.map((item) => (
             <Link
               key={item.title}
               to={item.to}

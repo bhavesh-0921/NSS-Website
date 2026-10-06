@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { KeyRound, Mail, ShieldCheck } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
 import { authApi } from '../api/endpoints';
@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { Logo } from '../components/layout/Navbar';
 import Button from '../components/ui/Button';
 import { Field, Input } from '../components/ui/Form';
+import { LoadingState } from '../components/ui/States';
 
 /** Official Google Identity Services button (only when the server has a client id). */
 function GoogleSignIn({ onSuccess }) {
@@ -168,7 +169,7 @@ function SupabaseSignIn({ onSuccess }) {
 }
 
 export default function Login() {
-  const { loginGoogle, loginSupabase, loginDev } = useAuth();
+  const { loginGoogle, loginSupabase, loginDev, user, loading } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [devConfig, setDevConfig] = useState({ enabled: false, authMode: '', googleClientId: null });
@@ -181,6 +182,12 @@ export default function Login() {
   }, []);
 
   const next = params.get('next') || '/student';
+
+  // An already-signed-in person never sees the sign-in form: a bookmarked
+  // /login, a back-button landing, or a return from OAuth all bounce straight
+  // to their destination — honouring ?next= exactly like the handlers below.
+  if (loading) return <LoadingState label="Checking your session…" />;
+  if (user) return <Navigate to={next} replace />;
 
   async function handleGoogle(credential) {
     await loginGoogle(credential);

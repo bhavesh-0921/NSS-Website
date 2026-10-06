@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const { z } = require('zod');
 const Event = require('../models/Event');
 const Donation = require('../models/Donation');
+const { storeImage } = require('../services/imageStorage.service');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const validate = require('../middleware/validate');
@@ -72,6 +73,10 @@ const pledgeSchema = z
     amount: z.coerce.number().optional(),
     itemsText: z.string().trim().max(1000).optional().default(''),
     itemCount: z.coerce.number().int().min(0).optional(),
+    // Optional photo of the items, already canvas-compressed in the browser
+    // (1600px JPEG ≈ a few hundred KB). The hard cap below is on the encoded
+    // string; the decoded buffer gets its own 2 MB check.
+    imageDataUrl: z.string().max(3_500_000).optional().default(''),
   })
   .superRefine((data, ctx) => {
     if (data.type === 'monetary' && (data.amount === undefined || data.amount === null || Number.isNaN(data.amount))) {
@@ -132,6 +137,20 @@ async function donationEvent(slug) {
   if (!event.donation?.enabled) throw ApiError.badRequest('This event is not accepting donations right now');
   if (event.computedStatus === 'completed') throw ApiError.badRequest('This donation drive has closed');
   return event;
+}
+
+/**
+ * Parses a browser-produced image data URL into the pieces the Image store
+ * needs. Only the three formats canvas can emit are accepted, so an attacker
+ * cannot smuggle an arbitrary file through the "photo" field.
+ * Returns null when the payload is not a readable image.
+ */
+function parseImageDataUrl(raw) {
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(raw || ''));
+  if (!match) return null;
+  const buffer = Buffer.from(match[2], 'base64');
+  if (buffer.length === 0) return null;
+  return { contentType: match[1], buffer };
 }
 
 /** Public donation config + live counters for an event's donate page. */
@@ -200,6 +219,27 @@ router.post('/:slug/pledge', validate(pledgeSchema), asyncHandler(async (req, re
     donation.itemsText = body.itemsText;
     if (body.itemCount !== undefined && body.itemCount !== null) {
       donation.itemCount = Math.max(0, Math.round(Number(body.itemCount)));
+    }
+
+    // Optional photo of the pledged items. It rides along with the pledge
+    // itself (one request, nothing orphaned if validation fails), and is
+    // stored by imageStorage.service — Cloudinary in production (25 GB
+    // free), the Mongo image store in dev or as a fallback. Either way the
+    // result is a plain URL every page can render.
+    if (body.imageDataUrl) {
+      const parsed = parseImageDataUrl(body.imageDataUrl);
+      if (!parsed) throw ApiError.badRequest('The photo could not be read — please try another image');
+      if (parsed.buffer.length > 2 * 1024 * 1024) {
+        throw ApiError.badRequest('That photo is too large — keep it under 2 MB after compression');
+      }
+      const stored = await storeImage({
+        dataUrl: body.imageDataUrl,
+        buffer: parsed.buffer,
+        contentType: parsed.contentType,
+        filename: `donor-items-${donation.reference}`,
+        uploadedBy: null, // public pledge — the donor has no account
+      });
+      donation.image = stored.imageUrl;
     }
     donation.payment = { status: 'not_required' };
   }

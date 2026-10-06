@@ -36,7 +36,7 @@ export function Logo({ light = false }) {
 }
 
 export default function Navbar() {
-  const { user, isStaff, logout } = useAuth();
+  const { user, isStaff, logout, loading } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [userMenu, setUserMenu] = useState(false);
   const userMenuRef = useRef(null);
@@ -76,7 +76,16 @@ export default function Navbar() {
         </nav>
 
         <div className="flex items-center gap-3">
-          {!user && (
+          {/* While /auth/me is still resolving, hold the slot with a
+              placeholder — flashing "Student login" on every reload for a
+              signed-in member is exactly the bug we are fixing. */}
+          {loading && !user && (
+            <span
+              aria-hidden="true"
+              className="hidden h-9 w-28 animate-pulse rounded border border-lavender/50 bg-ink-50 sm:block"
+            />
+          )}
+          {!user && !loading && (
             <Button to="/login" size="sm" className="hidden sm:inline-flex">
               Student login
             </Button>
@@ -156,6 +165,11 @@ export default function Navbar() {
                     Sign out
                   </button>
                 </>
+              ) : loading ? (
+                <span
+                  aria-hidden="true"
+                  className="block h-10 w-full animate-pulse rounded border border-lavender/50 bg-ink-50"
+                />
               ) : (
                 <Button to="/login" onClick={() => setMenuOpen(false)} className="w-full">
                   Student login

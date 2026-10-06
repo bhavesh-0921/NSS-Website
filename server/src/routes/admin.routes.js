@@ -98,6 +98,7 @@ const eventBodySchema = z.object({
   location: z.string().trim().optional().default('MMMUT Campus, Gorakhpur'),
   capacity: z.coerce.number().int().min(0).optional().default(0),
   image: z.string().optional().default(''),
+  gallery: z.array(z.string().trim().max(500)).max(12).optional().default([]),
   registrationOpen: z.coerce.boolean().optional().default(true),
   registrationDeadline: optionalDate.optional().default(null),
   isCancelled: z.coerce.boolean().optional().default(false),

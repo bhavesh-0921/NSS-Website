@@ -14,7 +14,9 @@ const STATUS_TABS = [
   { key: 'completed', label: 'Completed' },
 ];
 
-const CATEGORIES = ['All', 'Blood Donation', 'Environment', 'Cleanliness', 'Health', 'Education', 'Awareness', 'Orientation'];
+// Kept in step with Admin → Events → Category. "Donation" is the AAYANSH-style
+// drive type (it replaces the old "Other" catch-all on the admin form).
+const CATEGORIES = ['All', 'Blood Donation', 'Donation', 'Environment', 'Cleanliness', 'Health', 'Education', 'Awareness', 'Orientation', 'Cultural'];
 
 export default function Events() {
   const [status, setStatus] = useState('all');

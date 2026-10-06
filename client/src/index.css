@@ -103,22 +103,6 @@
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
-  /* light sweep across filled buttons on hover */
-  .btn-sweep {
-    @apply relative overflow-hidden;
-  }
-  .btn-sweep::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    transform: translateX(-120%) skewX(-18deg);
-    background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, 0.25) 50%, transparent 68%);
-    transition: transform 0.7s ease;
-    pointer-events: none;
-  }
-  .btn-sweep:hover::after {
-    transform: translateX(120%) skewX(-18deg);
-  }
   /* photographs fade in once decoded — no blank flashes on slow links */
   .fade-img {
     opacity: 0;

@@ -1,10 +1,16 @@
 import { Link } from 'react-router-dom';
 import { Instagram, Linkedin, Mail, Youtube } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
+import { useAuth } from '../../context/AuthContext';
 import { Logo } from './Navbar';
 
 export default function Footer() {
   const site = useSite();
+  const { user } = useAuth();
+  // A signed-in member has no use for a "Student login" link — drop any
+  // footer entry that points at /login (however the admin may have renamed
+  // it) and keep the rest of the column intact.
+  const studentLinks = (site.footer.studentLinks || []).filter((l) => !(user && l.to === '/login'));
   return (
     <footer className="bg-indigo-900 text-paper">
       <div className="container-page grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-12 lg:py-20">
@@ -33,7 +39,7 @@ export default function Footer() {
           <nav aria-label="Students">
             <h3 className="font-mono text-[10px] font-medium uppercase tracking-[0.28em] text-lavender/70">Students</h3>
             <ul className="mt-5 space-y-3 text-sm">
-              {site.footer.studentLinks.map((l) => (
+              {studentLinks.map((l) => (
                 <li key={l.label}>
                   <Link to={l.to} className="text-paper/75 transition hover:text-accent-300">
                     {l.label}
