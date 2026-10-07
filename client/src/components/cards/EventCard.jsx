@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { dateRange } from '../../lib/format';
+import { cardImageFor } from '../../lib/eventImages';
 
 /**
- * Directory card: hairline frame, serif title, mono meta. Photography
- * zooms slowly on hover; registration state sits quietly below.
+ * Directory card: fixed 16:10 tile fed ONLY by the Card slot
+ * (Admin → 1200 × 750 px). One crop, every device, no surprises.
  */
 export default function EventCard({ event }) {
   const open = event.registrationState === 'open';
@@ -17,10 +18,10 @@ export default function EventCard({ event }) {
     >
       <div className="relative overflow-hidden border-b border-ink/10">
         <img
-          src={event.image || '/images/hero-welcome.jpg'}
+          src={cardImageFor(event)}
           alt={event.title}
           loading="lazy"
-          className="aspect-[16/10] w-full object-cover opacity-95 transition-transform duration-[2500ms] ease-out group-hover:scale-[1.05]"
+          className="aspect-[16/10] w-full object-cover object-center opacity-95 transition-transform duration-[2500ms] ease-out group-hover:scale-[1.05]"
         />
         {ongoing && (
           <span className="absolute left-0 top-0 bg-accent-600 px-2.5 py-1 font-mono text-[9px] font-medium uppercase tracking-[0.18em] text-white">

@@ -10,6 +10,7 @@ import Button from '../components/ui/Button';
 import { LoadingState, ErrorState } from '../components/ui/States';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { dateRange, timeRange } from '../lib/format';
+import { bannerImageFor } from '../lib/eventImages';
 
 export default function EventDetail() {
   const { slug } = useParams();
@@ -19,9 +20,6 @@ export default function EventDetail() {
   const [regState, setRegState] = useState({ busy: false, msg: null, error: null });
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelState, setCancelState] = useState({ busy: false, error: null });
-  // Banner fit is decided by the photo itself: a portrait frame letterboxes
-  // on the ink background instead of being cropped to a stripe.
-  const [bannerFit, setBannerFit] = useState('object-cover');
   const [lightbox, setLightbox] = useState(null);
 
   // Every photo the event owns, de-duplicated, banner first. The banner
@@ -31,7 +29,7 @@ export default function EventDetail() {
   const rememberPhoto = (src) => {
     if (src && !photos.includes(src)) photos.push(src);
   };
-  rememberPhoto(data?.event?.image);
+  rememberPhoto(bannerSrc === '/images/hero-welcome.jpg' ? null : bannerSrc);
   (data?.event?.gallery || []).forEach(rememberPhoto);
 
   // Lightbox: scroll locks and arrows/escape work while it is open.
@@ -61,6 +59,11 @@ export default function EventDetail() {
   }
 
   const { event, registeredCount, myRegistration, related } = data;
+  // Banner comes ONLY from the Banner slot (2400×900), falling back to the
+  // legacy `image`. It is always object-cover centred — the safe-centre
+  // guidance in the admin form is what keeps text/logos visible on all screens.
+  const bannerSrc = bannerImageFor(event);
+
   const open = event.registrationState === 'open';
   const completed = event.computedStatus === 'completed';
   const registered = Boolean(myRegistration);
@@ -92,16 +95,14 @@ export default function EventDetail() {
 
   return (
     <>
-      {/* banner */}
-      <div className="relative h-72 overflow-hidden bg-ink-900 sm:h-96">
+      {/* banner: FIXED crop — object-cover centred, 16:9 on phones, 21:9 on
+          desktop. Design at 2400x900 with text/logos in the centre 1600x600
+          safe zone; outer edges may crop. Same composition every device. */}
+      <div className="relative overflow-hidden bg-ink-900">
         <img
-          src={event.image || '/images/hero-welcome.jpg'}
+          src={bannerSrc}
           alt={event.title}
-          onLoad={(e) => {
-            const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
-            setBannerFit(w < h ? 'object-contain' : 'object-cover');
-          }}
-          className={`h-full w-full ${bannerFit} opacity-85`}
+          className="aspect-[16/9] w-full object-cover object-center opacity-85 lg:aspect-[21/9]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/40 to-ink-900/10" />
         <div className="container-page absolute inset-x-0 bottom-0 pb-8">

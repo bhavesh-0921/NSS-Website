@@ -14,10 +14,16 @@ const eventSchema = new mongoose.Schema(
     endDate: { type: Date, required: true },
     location: { type: String, default: 'MMMUT Campus, Gorakhpur' },
     capacity: { type: Number, default: 0 }, // 0 = unlimited
-    image: { type: String, default: '' },
-    // Supporting photos. `image` is the banner; these are the full set shown
-    // on the event page. Stored through the platform image store as URLs, so
-    // each is compressed in the browser before it ever reaches the database.
+    image: { type: String, default: '' }, // legacy single image — fallback only
+    // Card tile (events directory). Design at 1200x750 px (16:10). Rendered
+    // cropped once via object-cover at aspect-[16/10] — identical on all devices.
+    cardImage: { type: String, default: '' },
+    // Detail-page banner. Design at 2400x900 px; keep text/logos inside the
+    // centre 1600x600 px safe zone. Rendered object-cover centred:
+    // aspect-[16/9] on mobile, lg:aspect-[21/9] on desktop — edges crop, centre survives.
+    bannerImage: { type: String, default: '' },
+    // Supporting photos. Gallery + report shots, shown full-frame via lightbox.
+    // Stored through the platform image store as URLs, compressed in browser.
     gallery: { type: [{ type: String }], default: [] },
     registrationOpen: { type: Boolean, default: true },
     registrationDeadline: { type: Date, default: null },

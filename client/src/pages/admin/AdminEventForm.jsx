@@ -60,7 +60,7 @@ const DONATION_DEFAULT = {
 
 const EMPTY = {
   title: '', category: 'Education', startDate: '', endDate: '', location: 'MMMUT Campus, Gorakhpur',
-  capacity: 0, image: '/images/hero-welcome.jpg', gallery: [], description: '', longDescription: '', whyItMatters: '',
+  capacity: 0, image: '/images/hero-welcome.jpg', cardImage: '', bannerImage: '', gallery: [], description: '', longDescription: '', whyItMatters: '',
   whatStudentsDo: '', whoCanParticipate: 'All MMMUT students', registrationOpen: true, registrationDeadline: '',
 };
 
@@ -177,21 +177,43 @@ export default function AdminEventForm() {
           <Field label="Capacity (0 = unlimited)">
             <Input type="number" min="0" value={f.capacity} onChange={(e) => set({ capacity: e.target.value })} />
           </Field>
-          <Field label="Preset image (optional shortcut)">
-            <Select value={IMAGES.some((i) => i.v === f.image) ? f.image : 'custom'} onChange={(e) => e.target.value !== 'custom' && set({ image: e.target.value })}>
+          <Field label="Preset image (optional shortcut — fills the card slot)">
+            <Select value={IMAGES.some((i) => i.v === f.cardImage) ? f.cardImage : 'custom'} onChange={(e) => e.target.value !== 'custom' && set({ cardImage: e.target.value })}>
               <option value="custom">Custom / uploaded photo</option>
               {IMAGES.map((i) => (
                 <option key={i.v} value={i.v}>{i.l}</option>
               ))}
             </Select>
           </Field>
+          {/* ① Directory card — 1200x750 (16:10). The ONLY photo the Events
+              tab uses, cropped once around the centre. */}
           <div className="sm:col-span-2">
             <ImageUploadField
-              label="Event photo"
+              label="① Directory card — 1200 × 750 px (16:10)"
+              value={f.cardImage || ''}
+              onChange={(url) => set({ cardImage: url })}
+              aspect="aspect-[16/10]"
+              hint="Events-tab tile. If empty, the legacy cover photo is used as fallback."
+            />
+          </div>
+          {/* ② Detail banner — 2400x900. Phones 16:9, desktops 21:9, always
+              centred — keep ALL text/logos inside the middle 1600x600. */}
+          <div className="sm:col-span-2">
+            <ImageUploadField
+              label="② Detail banner — 2400 × 900 px (safe centre 1600 × 600)"
+              value={f.bannerImage || ''}
+              onChange={(url) => set({ bannerImage: url })}
+              aspect="aspect-[21/9]"
+              hint="Detail-page hero. Outer ~400 px each side may crop on wide screens."
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <ImageUploadField
+              label="Legacy cover photo (fallback for both slots)"
               value={f.image}
               onChange={(url) => set({ image: url })}
               aspect="aspect-[16/9]"
-              hint="The banner photo — compressed and stored automatically."
+              hint="Old single-image field. Used only where the two slots above are empty — safe to leave once both are set."
             />
           </div>
           <div className="sm:col-span-2">

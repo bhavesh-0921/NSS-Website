@@ -98,6 +98,10 @@ const eventBodySchema = z.object({
   location: z.string().trim().optional().default('MMMUT Campus, Gorakhpur'),
   capacity: z.coerce.number().int().min(0).optional().default(0),
   image: z.string().optional().default(''),
+  // Separate slots so one upload is never stretched across two crops.
+  // Card 1200x750 (16:10) · Banner 2400x900 (safe centre 1600x600).
+  cardImage: z.string().optional().default(''),
+  bannerImage: z.string().optional().default(''),
   gallery: z.array(z.string().trim().max(500)).max(12).optional().default([]),
   registrationOpen: z.coerce.boolean().optional().default(true),
   registrationDeadline: optionalDate.optional().default(null),
