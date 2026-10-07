@@ -1,4 +1,4 @@
-﻿import { Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { BookOpen, GraduationCap, HandHeart, HeartPulse, Leaf, ShieldAlert, Users } from 'lucide-react';
 import useApi from '../hooks/useApi';
 import { publicApi } from '../api/endpoints';
@@ -50,7 +50,7 @@ export default function About() {
             <figure className="lg:col-span-5">
               <div className="border-l-2 border-accent-600 pl-6">
                 <blockquote className="font-display text-3xl font-normal italic leading-[1.3] text-ink">
-                  â€œ{site.motto}â€
+                  “{site.motto}”
                 </blockquote>
                 <figcaption className="mt-4 font-mono text-[10px] font-medium uppercase tracking-[0.25em] text-ink/45">
                   {site.about.mottoLabel}
@@ -64,7 +64,7 @@ export default function About() {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <h2 className="font-display text-3xl font-medium text-ink">The six wings</h2>
               <p className="max-w-sm text-sm leading-relaxed text-ink/55">
-                Every volunteer picks a focus area at orientation â€” each wing runs its own programmes through the year.
+                Every volunteer picks a focus area at orientation — each wing runs its own programmes through the year.
               </p>
             </div>
             <div className="mt-8 border-t border-ink/10">
@@ -87,12 +87,12 @@ export default function About() {
                 <h2 className="mt-4 font-display text-3xl font-medium text-ink">How we record your service</h2>
                 <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink/60">
                   Every activity on this platform is recorded against your account once an organiser has{' '}
-                  <span className="font-semibold text-ink">verified it in person</span> â€” attendance marked on the day,
-                  materials handed over at the collection desk, or a donation confirmed by the payment gateway.
+                  <span className="font-semibold text-ink">verified it in person</span> — attendance marked on the day,
+                  materials handed over at the collection desk, or a contribution confirmed by the payment gateway.
                 </p>
                 <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink/60">
-                  There is no score and no ranking. Service is recognised in the form the cell decides â€” a certificate,
-                  a title, or a mention in the annual report â€” never as a number on a leaderboard.
+                  There is no score and no ranking. Service is recognised in the form the cell decides — a certificate,
+                  a title, or a mention in the annual report — never as a number on a leaderboard.
                 </p>
               </div>
               <GraduationCap className="h-8 w-8 text-ink/15" strokeWidth={1.5} />
@@ -101,7 +101,7 @@ export default function About() {
             <ul className="mt-8 border-t border-ink/10">
               {[
                 ['Events', 'You register online, show your college ID on the day, and the coordinator marks your attendance.'],
-                ['Donations', 'Money is confirmed by the payment gateway. Stationery items are counted at the collection desk when you hand them over.'],
+                ['Contributions', 'Money is confirmed by the payment gateway. Stationery items are counted at the collection desk when you hand them over.'],
                 ['Campaigns', 'Volunteering and contributions are verified by the campaign coordinator before they count.'],
               ].map(([label, text]) => (
                 <li key={label} className="border-b border-ink/10 py-3.5">

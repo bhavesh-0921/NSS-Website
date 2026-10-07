@@ -51,13 +51,13 @@ export const RULES = {
     const n = Number(s);
     if (!Number.isFinite(n)) return 'Enter a valid amount';
     if (n <= 0) return 'Enter an amount greater than zero';
-    if (n < min) return `The minimum donation is ₹${min}`;
-    if (n > max) return `The maximum donation is ₹${max.toLocaleString('en-IN')}`;
+    if (n < min) return `The minimum contribution is ₹${min}`;
+    if (n > max) return `The maximum contribution is ₹${max.toLocaleString('en-IN')}`;
     return '';
   },
   itemsText: (v) => {
     const s = String(v || '').trim();
-    if (!s) return 'List the items you are donating';
+    if (!s) return 'List the items you are contributing';
     if (s.length > 1000) return 'Please shorten this to 1000 characters';
     return '';
   },
@@ -114,11 +114,11 @@ export function validateVolunteer(volunteer) {
 export function validatePledge({ type, donor, volunteer, amount, itemsText, itemCount }, cfg = {}) {
   const errors = { ...validateDonor(donor), ...validateVolunteer(volunteer) };
   if (type === 'monetary') {
-    if (cfg.acceptsMoney === false) errors.type = 'This drive is not accepting monetary donations';
+    if (cfg.acceptsMoney === false) errors.type = 'This drive is not accepting monetary contributions';
     const msg = RULES.amount(amount, cfg.minAmount ?? 10, cfg.maxAmount ?? 100000);
     if (msg) errors.amount = msg;
   } else {
-    if (cfg.acceptsItems === false) errors.type = 'This drive is not accepting item donations';
+    if (cfg.acceptsItems === false) errors.type = 'This drive is not accepting item contributions';
     const msg = RULES.itemsText(itemsText);
     if (msg) errors.itemsText = msg;
     const c = RULES.itemCount(itemCount);

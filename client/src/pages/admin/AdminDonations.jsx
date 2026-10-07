@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Search, Download, HandHeart, MessageCircle, Package } from 'lucide-react';
 import useApi from '../../hooks/useApi';
 import { adminApi } from '../../api/endpoints';
@@ -43,7 +43,7 @@ export default function AdminDonations() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">Donations</h1>
+          <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">Contributions</h1>
           <p className="mt-1 text-sm text-mauve">
             Every pledge to the AAYANSH&rsquo;26 drive. Allot a collection slot, send the WhatsApp reminder, then mark
             it received.
@@ -99,7 +99,7 @@ export default function AdminDonations() {
             className="input w-52"
             aria-label="Event"
           >
-            <option value="all">All donation events</option>
+            <option value="all">All contribution events</option>
             {activeEvents.map((e) => (
               <option key={e.slug} value={e.slug}>{e.title}</option>
             ))}
@@ -118,14 +118,14 @@ export default function AdminDonations() {
         </select>
       </div>
 
-      {loading && <LoadingState label="Loading donations…" />}
+      {loading && <LoadingState label="Loading contributions…" />}
       {error && <ErrorState error={error} onRetry={refetch} />}
 
       {!loading && !error && (data.items || []).length === 0 && (
         <EmptyState
           icon={HandHeart}
           title="No pledges match"
-          text="Once students start donating they will appear here, newest first."
+          text="Once students start contributing they will appear here, newest first."
         />
       )}
 
@@ -202,7 +202,7 @@ function DonationRow({ d, places, windows, onChanged, onError }) {
                 title="Open the donor's photo full size"
                 className="mt-2 inline-block border border-ink/10 bg-ink-50 transition hover:border-indigo"
               >
-                <img src={d.image} alt="Photo of the donated items" className="h-14 w-20 object-contain" />
+                <img src={d.image} alt="Photo of the contributed items" className="h-14 w-20 object-contain" />
               </a>
             )}
           </>

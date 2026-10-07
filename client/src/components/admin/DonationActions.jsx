@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import {
   CalendarClock, CheckCircle2, ClipboardCopy, MessageCircle, Send, XCircle,
 } from 'lucide-react';
@@ -121,7 +121,7 @@ export default function DonationActions({ donation, places = [], windows = [], o
         <div className="space-y-4">
           <p className="text-sm leading-relaxed text-mauve">
             Set when and where <span className="font-semibold text-ink">{donation.donor?.name}</span> should hand
-            over the donation. The donor sees this on their status page, and you will get a ready-to-send WhatsApp
+            over the contribution. The contributor sees this on their status page, and you will get a ready-to-send WhatsApp
             message afterwards.
           </p>
           <Field label="Date" required>
@@ -175,7 +175,7 @@ export default function DonationActions({ donation, places = [], windows = [], o
               className="mt-2"
             />
           </Field>
-          <Field label="Instructions for the donor" hint="Optional — appears in the WhatsApp message and on their status page.">
+          <Field label="Instructions for the contributor" hint="Optional — appears in the WhatsApp message and on their status page.">
             <Textarea
               rows={2}
               value={slot.instructions}
@@ -259,7 +259,7 @@ export default function DonationActions({ donation, places = [], windows = [], o
 
           {reminder && (
             <p className="text-[11px] leading-relaxed text-mauve/70">
-              Recording the send keeps the list honest — you will not be asked to remind the same donor twice.
+              Recording the send keeps the list honest — you will not be asked to remind the same contributor twice.
             </p>
           )}
         </div>
@@ -269,7 +269,7 @@ export default function DonationActions({ donation, places = [], windows = [], o
       <Modal open={dialog === 'reject'} onClose={() => setDialog(null)} title="Reject this pledge">
         <div className="space-y-4">
           <p className="text-sm leading-relaxed text-mauve">
-            The donor sees this reason on their status page, so keep it something you would be comfortable reading out
+            The contributor sees this reason on their status page, so keep it something you would be comfortable reading out
             loud.
           </p>
           <Field label="Reason" required>

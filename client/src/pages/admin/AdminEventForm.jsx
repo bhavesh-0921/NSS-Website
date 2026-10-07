@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import useApi from '../../hooks/useApi';
@@ -272,9 +272,9 @@ export default function AdminEventForm() {
               className="mt-0.5 h-4 w-4 shrink-0 accent-accent-600"
             />
             <span>
-              <span className="text-sm font-semibold text-ink">This event accepts donations</span>
+              <span className="text-sm font-semibold text-ink">This event accepts contributions</span>
               <span className="mt-1 block text-xs leading-relaxed text-mauve">
-                Turns this into a donation drive: a public pledge form (money or items), the pledge desk in the admin
+                Turns this into a contribution drive: a public pledge form (money or items), the pledge desk in the admin
                 console, collection slots and WhatsApp reminders. Leave unticked for a normal event.
               </span>
             </span>
@@ -282,14 +282,14 @@ export default function AdminEventForm() {
 
           {f.donation?.enabled && (
             <div className="space-y-4 border-t border-accent-100 pt-5">
-              <Field label="Headline" hint="Shown above the donation buttons on the event page.">
+              <Field label="Headline" hint="Shown above the contribution buttons on the event page.">
                 <Input
                   value={f.donation.headline || ''}
                   onChange={(e) => set({ donation: { ...f.donation, headline: e.target.value } })}
                   placeholder="e.g. Give what you can — money or materials."
                 />
               </Field>
-              <Field label="Intro" hint="A sentence or two on where the donations go.">
+              <Field label="Intro" hint="A sentence or two on where the contributions go.">
                 <Textarea
                   rows={2}
                   value={f.donation.intro || ''}

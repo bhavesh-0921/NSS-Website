@@ -11,7 +11,7 @@ import { RULES } from '../../lib/donationValidation';
 import { fmtDate, inr } from '../../lib/format';
 
 /**
- * Printable donation receipt.
+ * Printable Contribution receipt.
  *
  * Uses the browser's own print engine ("Save as PDF") rather than a PDF library:
  * no dependency, no bundle weight, and the file is a real PDF the donor can keep
@@ -19,7 +19,7 @@ import { fmtDate, inr } from '../../lib/format';
  * what comes out is a clean single-page document.
  *
  * The same reference + mobile two-factor check guards it as the status lookup —
- * a receipt is a record of someone's donation, so it must not be guessable.
+ * a receipt is a record of someone's contribution, so it must not be guessable.
  */
 export default function Receipt() {
   const { slug } = useParams();
@@ -111,7 +111,7 @@ export default function Receipt() {
                 </p>
               </div>
               <div className="text-right">
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-mauve">Donation receipt</p>
+                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-mauve">Contribution receipt</p>
                 <p className="mt-1 font-display text-lg font-bold text-ink">{result.event.title}</p>
               </div>
             </header>
@@ -140,7 +140,7 @@ export default function Receipt() {
               {d.type === 'monetary' ? (
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-mauve">Amount donated</p>
+                    <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-mauve">Amount contributed</p>
                     <p className="tnum mt-1 font-display text-3xl font-bold text-ink">{inr(d.amount)}</p>
                   </div>
                   <span className="flex items-center gap-2 rounded border border-emerald-800/25 bg-emerald-50 px-3.5 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-emerald-800">
@@ -164,7 +164,7 @@ export default function Receipt() {
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-mauve">
               <p className="flex items-start gap-2">
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                Generated from the NSS donation register. Issued for the pledge recorded above; this receipt carries no
+                Generated from the NSS contribution register. Issued for the pledge recorded above; this receipt carries no
                 tax exemption claim.
               </p>
               <p className="font-mono text-[10px] uppercase tracking-[0.14em]">nssmmmut.ac.in</p>
@@ -193,10 +193,10 @@ export default function Receipt() {
         </Link>
 
         <header className="mt-5 border-b border-ink/10 pb-7">
-          <p className="eyebrow">Donation receipt</p>
+          <p className="eyebrow">Contribution receipt</p>
           <h1 className="mt-3 font-display text-3xl font-bold text-ink sm:text-4xl">Download your receipt</h1>
           <p className="mt-2.5 text-[15px] leading-relaxed text-ink/70">
-            Enter your reference number and the mobile number you donated with. You can then print it or save it as a PDF.
+            Enter your reference number and the mobile number you contributed with. You can then print it or save it as a PDF.
           </p>
         </header>
 
@@ -226,7 +226,7 @@ export default function Receipt() {
 
         <p className="mt-6 flex items-start gap-2 text-[11px] leading-relaxed text-mauve/70">
           <HandHeart className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          Want to see how your donation is progressing instead? Use{' '}
+          Want to see how your contribution is progressing instead? Use{' '}
           <Link to={`/events/${slug}/donate/status`} className="font-semibold text-accent-700 underline underline-offset-2">
             track your pledge
           </Link>

@@ -75,7 +75,7 @@ export default function DonationStatus() {
           <p className="eyebrow">Your pledge</p>
           <h1 className="mt-3 font-display text-3xl font-bold text-ink sm:text-4xl">Check your status</h1>
           <p className="mt-2.5 text-[15px] leading-relaxed text-ink/70">
-            Enter your reference number and the mobile number you donated with. This is where you will see your
+            Enter your reference number and the mobile number you contributed with. This is where you will see your
             collection date, time and place once the team has allotted it.
           </p>
         </header>
@@ -230,7 +230,7 @@ function PledgeStatus({ result, slug, copied, onCopy }) {
 
           {/* what they gave */}
           <div className="card p-6">
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-mauve">Your donation</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-mauve">Your contribution</p>
             {d.type === 'monetary' ? (
               <p className="tnum mt-2 font-display text-2xl font-bold text-ink">{inr(d.amount)}</p>
             ) : (
@@ -247,7 +247,7 @@ function PledgeStatus({ result, slug, copied, onCopy }) {
             {d.volunteer?.name && (
               <p className="mt-4 border-t border-lavender/50 pt-4 text-xs text-mauve">
                 Credited to volunteer <span className="font-semibold text-ink">{d.volunteer.name}</span>{' '}
-                ({d.volunteer.rollNo}) — thank you for encouraging this donation.
+                ({d.volunteer.rollNo}) — thank you for encouraging this contribution.
               </p>
             )}
           </div>
@@ -259,7 +259,7 @@ function PledgeStatus({ result, slug, copied, onCopy }) {
 
           {/* the receipt the donor can keep */}
           <div className="card p-6">
-            <p className="font-display text-lg font-bold text-ink">Need proof of your donation?</p>
+            <p className="font-display text-lg font-bold text-ink">Need proof of Your contribution?</p>
             <p className="mt-1.5 text-sm leading-relaxed text-mauve">
               Download or print a receipt for this pledge. It carries your reference, so you can check the status
               again at any time.

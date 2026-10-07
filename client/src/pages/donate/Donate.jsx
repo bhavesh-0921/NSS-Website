@@ -20,13 +20,13 @@ const TYPE_CARDS = [
   {
     key: 'monetary',
     icon: IndianRupee,
-    title: 'Donate money',
+    title: 'Contribute money',
     text: 'Any amount you choose, paid online through a secure gateway.',
   },
   {
     key: 'items',
     icon: Package,
-    title: 'Donate stationery',
+    title: 'Contribute stationery',
     text: 'Notebooks, pens, geometry boxes — anything a schoolchild needs.',
   },
 ];
@@ -67,7 +67,7 @@ export default function Donate() {
     setSubmit({ busy: false, error: null });
   }, [step, type]);
 
-  if (loading) return <LoadingState label="Loading donation drive…" />;
+  if (loading) return <LoadingState label="Loading contribution drive…" />;
   if (error) {
     return (
       <div className="container-page py-16">
@@ -250,7 +250,7 @@ export default function Donate() {
             </div>
 
             <p className="mt-8 border-t border-ink/10 pt-6 text-sm leading-relaxed text-ink/55">
-              Already donated?{' '}
+              Already contributed?{' '}
               <Link
                 to={`/events/${slug}/donate/status`}
                 className="font-semibold text-accent-700 underline decoration-accent-600/30 underline-offset-4 hover:decoration-accent-600"
@@ -267,7 +267,7 @@ export default function Donate() {
           <div className="card mt-8 animate-fade-up p-6 sm:p-8">
             <h2 className="font-display text-xl font-bold text-ink">Your details</h2>
             <p className="mt-1.5 text-sm text-mauve">
-              Used only to confirm your donation and arrange collection — never shared outside the cell.
+              Used only to confirm your contribution and arrange collection — never shared outside the cell.
             </p>
 
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -328,7 +328,7 @@ export default function Donate() {
             {/* what they are giving */}
             {type === 'monetary' && (
               <div className="mt-8 border-t border-lavender/50 pt-6">
-                <Field label="Donation amount" required>
+                <Field label="Contribution amount" required>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                     {(cfg.suggestedAmounts?.length ? cfg.suggestedAmounts : [100, 200, 500, 1000]).map((a) => (
                       <button
@@ -365,7 +365,7 @@ export default function Donate() {
                   </Field>
                 </div>
                 <p className="mt-4 rounded border border-ink/10 bg-ink-50 p-4 text-xs leading-relaxed text-mauve">
-                  Every rupee goes towards buying materials for students who need them. Donors are never ranked by amount and
+                  Every rupee goes towards buying materials for students who need them. Contributors are never ranked by amount and
                   never listed publicly without permission.
                 </p>
               </div>
@@ -413,7 +413,7 @@ export default function Donate() {
                       {itemPhoto && (
                         <img
                           src={itemPhoto}
-                          alt="Your donated items"
+                          alt="Your contributed items"
                           className="h-24 w-32 shrink-0 border border-ink/10 bg-ink-50 object-contain"
                         />
                       )}
@@ -457,7 +457,7 @@ export default function Donate() {
             <div className="mt-6 flex gap-3 pt-1">
               <Button variant="outline" onClick={() => setStep('type')}>Back</Button>
               <Button onClick={goReview} className="flex-1" size="lg">
-                Review donation <ArrowRight className="h-4 w-4" />
+                Review contribution <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -469,7 +469,7 @@ export default function Donate() {
             <h2 className="font-display text-xl font-bold text-ink">Review &amp; confirm</h2>
             <dl className="mt-5 divide-y divide-lavender/50 text-sm">
               {[
-                ['Donating', type === 'monetary' ? `${inr(Number(amount))} online` : 'Stationery items'],
+                ['Contributing', type === 'monetary' ? `${inr(Number(amount))} online` : 'Stationery items'],
                 type === 'items' ? ['Items', itemsText] : null,
                 type === 'items' && itemCount ? ['Item count', itemCount] : null,
                 type === 'items' && itemPhoto ? ['Photo', '1 photo attached'] : null,
@@ -553,7 +553,7 @@ export default function Donate() {
                   'Our team reviews your pledge',
                   'We allot you a date, time and place',
                   'You get the details on WhatsApp',
-                  'Hand over your items — the donation is then marked received',
+                  'Hand over your items — the contribution is then marked received',
                 ].map((t, i) => (
                   <li key={t} className="flex items-start gap-3 rounded-xl bg-ink-50 px-4 py-3">
                     <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent-600 font-mono text-[10px] font-bold text-white">
@@ -583,10 +583,10 @@ export default function Donate() {
   );
 }
 
-/** Live proof-of-participation strip. Hidden entirely until someone donates. */
+/** Live proof-of-participation strip. Hidden entirely until someone contributes. */
 function DonationCounters({ stats }) {
   const cells = [
-    ['Donors', String(stats.donors)],
+    ['Contributors', String(stats.donors)],
     ['Raised', inr(stats.fundsRaised)],
     ['Item pledges', String(stats.itemsDonations)],
     ['Items received', String(stats.itemsCollected)],

@@ -1,4 +1,4 @@
-import { Route, Routes, useLocation } from 'react-router-dom';
+﻿import { Route, Routes, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import Layout from './components/layout/Layout';
 import { RequireAuth, RequireRole } from './components/auth/Guards';
@@ -46,7 +46,7 @@ const TITLES = [
   ['/events/:id/participants', 'Participants — NSS MMMUT'],
   ['/events/:slug/donate/receipt', 'Receipt — NSS MMMUT'],
   ['/events/:slug/donate/status', 'Pledge status — NSS MMMUT'],
-  ['/events/:slug/donate', 'Donate — NSS MMMUT'],
+  ['/events/:slug/donate', 'Contribute — NSS MMMUT'],
   ['/events/:slug', 'Event — NSS MMMUT'],
   ['/events', 'Events — NSS MMMUT'],
   ['/campaigns/:slug/register', 'Contribute — NSS MMMUT'],

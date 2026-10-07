@@ -2,7 +2,7 @@ import { UserRoundPlus } from 'lucide-react';
 import { Field, Input } from '../ui/Form';
 
 /**
- * The optional "who inspired you" block on the donation form.
+ * The optional "who inspired you" block on the contribution form.
  *
  * The server treats this as all-or-nothing: if a volunteer is named, all four
  * fields (name, branch, roll number, mobile) must be present, because a partial
@@ -24,7 +24,7 @@ export default function VolunteerBlock({ prompt, enabled, onToggle, value, onCha
         <span className="text-sm font-semibold text-ink">
           {prompt || 'A student volunteer who encouraged you? (optional)'}
           <span className="mt-1 block text-xs font-normal leading-relaxed text-mauve">
-            We credit volunteers on the campaign wall of thanks. Leave this unticked if nobody asked you to donate.
+            We credit volunteers on the campaign wall of thanks. Leave this unticked if nobody asked you to contribute.
           </span>
         </span>
       </label>

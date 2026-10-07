@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Clock, HeartHandshake, IndianRupee, Info, MapPin, Package, Ticket, UserCheck, Users, X } from 'lucide-react';
 import useApi from '../hooks/useApi';
@@ -22,15 +22,23 @@ export default function EventDetail() {
   const [cancelState, setCancelState] = useState({ busy: false, error: null });
   const [lightbox, setLightbox] = useState(null);
 
-  // Every photo the event owns, de-duplicated, banner first. The banner
-  // fallback (/images/hero-welcome.jpg) is deliberately NOT included — it is
-  // decoration, not a photo of this event.
-  const photos = [];
-  const rememberPhoto = (src) => {
-    if (src && !photos.includes(src)) photos.push(src);
-  };
-  rememberPhoto(bannerSrc === '/images/hero-welcome.jpg' ? null : bannerSrc);
-  (data?.event?.gallery || []).forEach(rememberPhoto);
+  // Banner + gallery photos. Computed with useMemo + optional chaining
+  // because `data` is null on the first render while the API is still
+  // loading — this must never throw, and must keep the same hook order on
+  // every render (so NO early returns/hooks below this point).
+  const bannerSrc = bannerImageFor(data?.event);
+  const gallery = data?.event?.gallery;
+  const photos = useMemo(() => {
+    const list = [];
+    const rememberPhoto = (src) => {
+      if (src && !list.includes(src)) list.push(src);
+    };
+    // The banner fallback (/images/hero-welcome.jpg) is decoration, not a
+    // photo of this event — deliberately NOT included in the lightbox.
+    rememberPhoto(bannerSrc === '/images/hero-welcome.jpg' ? null : bannerSrc);
+    (gallery || []).forEach(rememberPhoto);
+    return list;
+  }, [bannerSrc, gallery]);
 
   // Lightbox: scroll locks and arrows/escape work while it is open.
   useEffect(() => {
@@ -49,6 +57,8 @@ export default function EventDetail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lightbox, photos.length]);
 
+  const relatedList = useMemo(() => data?.related || [], [data?.related]);
+
   if (loading) return <LoadingState label="Loading event…" />;
   if (error) {
     return (
@@ -58,16 +68,24 @@ export default function EventDetail() {
     );
   }
 
-  const { event, registeredCount, myRegistration, related } = data;
+  const { event, registeredCount, myRegistration } = data || {};
+  if (!event) {
+    return (
+      <div className="container-page py-16">
+        <ErrorState error={new Error('Event not found')} onRetry={refetch} />
+      </div>
+    );
+  }
   // Banner comes ONLY from the Banner slot (2400×900), falling back to the
   // legacy `image`. It is always object-cover centred — the safe-centre
   // guidance in the admin form is what keeps text/logos visible on all screens.
-  const bannerSrc = bannerImageFor(event);
+  // NOTE: bannerSrc/photos/relatedList are already computed above (before the
+  // guards) so hooks keep a stable call order on every render.
 
   const open = event.registrationState === 'open';
   const completed = event.computedStatus === 'completed';
   const registered = Boolean(myRegistration);
-  // A donation event takes no registrations: students give, they don't sign up.
+  // A contribution event takes no registrations: students give, they don't sign up.
   const isDonation = Boolean(event.donation?.enabled);
 
   async function register() {
@@ -223,11 +241,11 @@ export default function EventDetail() {
               </section>
             )}
 
-            {related.length > 0 && (
+            {relatedList.length > 0 && (
               <section className="mt-12">
                 <h2 className="font-display text-xl font-bold text-ink">Related events</h2>
                 <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {related.map((e) => (
+                  {relatedList.map((e) => (
                     <EventCard key={e._id} event={{ ...e, registeredCount: 0 }} />
                   ))}
                 </div>
@@ -237,13 +255,13 @@ export default function EventDetail() {
 
           {/* sidebar */}
           <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
-            {/* AAYANSH'26 — the donation drive. Sits above registration because
+            {/* AAYANSH'26 — the contribution drive. Sits above registration because
                 for this event, giving IS the way to take part. */}
             {event.donation?.enabled && (
               <div className="overflow-hidden border border-accent-200 bg-accent-50/50">
                 <div className="bg-accent-600 px-6 py-3">
                   <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-white">
-                    Donation drive open
+                    Contribution drive open
                   </p>
                 </div>
                 <div className="p-6">
@@ -252,25 +270,25 @@ export default function EventDetail() {
                   </h2>
                   <p className="mt-2.5 text-sm leading-relaxed text-ink/70">
                     {event.donation.intro ||
-                      'Donate any amount online, or pledge stationery items for students who need them.'}
+                      'Contribute any amount online, or pledge stationery items for students who need them.'}
                   </p>
 
                   <div className="mt-5 space-y-2.5">
                     {event.donation.acceptsMoney !== false && (
                       <Button to={`/events/${slug}/donate`} variant="cta" size="lg" className="w-full">
-                        <IndianRupee className="h-4 w-4" /> Donate money
+                        <IndianRupee className="h-4 w-4" /> Contribute money
                       </Button>
                     )}
                     {event.donation.acceptsItems !== false && (
                       <Button to={`/events/${slug}/donate`} variant="outline" size="lg" className="w-full">
-                        <Package className="h-4 w-4" /> {event.donation.itemsLabel || 'Donate stationery'}
+                        <Package className="h-4 w-4" /> {event.donation.itemsLabel || 'Contribute stationery'}
                       </Button>
                     )}
                     <Link
                       to={`/events/${slug}/donate/status`}
                       className="block pt-1 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-ink/50 underline decoration-ink/20 underline-offset-4 transition hover:text-accent-700 hover:decoration-accent-600"
                     >
-                      Already donated? Check your status or download a receipt
+                      Already contributed? Check your status or download a receipt
                     </Link>
                   </div>
 
@@ -282,7 +300,7 @@ export default function EventDetail() {
               </div>
             )}
 
-            {/* Registration is for attendance-based events only. On a donation
+            {/* Registration is for attendance-based events only. On a contribution
                 event people simply give — there is nothing to register for — so
                 the entire card (and the "N registered" line) is hidden. */}
             {!isDonation && (

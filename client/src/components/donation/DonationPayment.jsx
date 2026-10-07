@@ -17,7 +17,7 @@ function loadScript(src) {
 }
 
 /**
- * Gateway dialog for a monetary donation pledge.
+ * Gateway dialog for a monetary contribution pledge.
  *  - mock provider (dev/demo): a clearly labelled simulation, no real money moves
  *  - razorpay (production): real checkout, signature verified server-side
  *
@@ -135,7 +135,7 @@ export default function DonationPayment({ open, slug, reference, payment, onSucc
   if (!payment) return null;
 
   return (
-    <Modal open={open} onClose={busy ? undefined : onCancel} title="Complete your donation">
+    <Modal open={open} onClose={busy ? undefined : onCancel} title="Complete your contribution">
       {payment.provider === 'mock' ? (
         <div className="space-y-5">
           <div className="rounded border border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-800">
@@ -146,7 +146,7 @@ export default function DonationPayment({ open, slug, reference, payment, onSucc
 
           <div className="border border-ink/10 bg-ink-50 p-4">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-mauve">Donation</span>
+              <span className="text-mauve">Contribution</span>
               <span className="tnum font-display text-xl font-bold text-ink">{inr(payment.amount)}</span>
             </div>
             <p className="mt-2 font-mono text-[10px] text-mauve/70">reference: {reference}</p>
@@ -175,7 +175,7 @@ export default function DonationPayment({ open, slug, reference, payment, onSucc
         <div className="space-y-5">
           <div className="border border-ink/10 bg-ink-50 p-4">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-mauve">Donation</span>
+              <span className="text-mauve">Contribution</span>
               <span className="tnum font-display text-xl font-bold text-ink">{inr(payment.amount)}</span>
             </div>
             <p className="mt-2 font-mono text-[10px] text-mauve/70">reference: {reference}</p>
