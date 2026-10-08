@@ -13,6 +13,7 @@ import { normalizeIndianMobile } from '../../lib/whatsapp';
 import { validatePledge } from '../../lib/donationValidation';
 import { compressImageFile } from '../../lib/image';
 import { inr } from '../../lib/format';
+import { useAuth } from '../../context/AuthContext';
 import DonationPayment from '../../components/donation/DonationPayment';
 import VolunteerBlock from '../../components/donation/VolunteerBlock';
 
@@ -38,6 +39,7 @@ const STEPS = ['Type', 'Details', 'Review', 'Done'];
 export default function Donate() {
   const { slug } = useParams();
   const { data, loading, error, refetch } = useApi(() => donationApi.config(slug), [slug]);
+  const { user, loading: authLoading } = useAuth();
 
   const [step, setStep] = useState('type'); // type → details → review → pay → done
   const [type, setType] = useState(null);
@@ -57,6 +59,23 @@ export default function Donate() {
   const [payment, setPayment] = useState(null);
   const [receipt, setReceipt] = useState(null);
   const [showErrors, setShowErrors] = useState(false);
+
+  // Pledging requires sign-in, so the donor's own details can be prefilled
+  // from their account — they only type what the login doesn't know.
+  // Identity (the email) is stamped server-side from the same session.
+  const [prefilled, setPrefilled] = useState(false);
+  useEffect(() => {
+    if (user && !prefilled) {
+      setDonor((d) => ({
+        ...d,
+        name: d.name || user.name || '',
+        branch: d.branch || user.branch || '',
+        rollNo: d.rollNo || user.studentId || '',
+        email: user.email || d.email,
+      }));
+      setPrefilled(true);
+    }
+  }, [user, prefilled]);
 
   const stats = data?.stats;
 
@@ -85,7 +104,7 @@ export default function Donate() {
 
   function validateNow() {
     const found = validatePledge(
-      { type, donor, volunteer: withVolunteer ? volunteer : EMPTY_VOLUNTEER, amount, itemsText, itemCount },
+      { type, donor, volunteer: withVolunteer ? volunteer : EMPTY_VOLUNTEER, amount, itemsText, itemCount, itemPhoto },
       cfg
     );
     setErrors(found);
@@ -203,6 +222,31 @@ export default function Donate() {
 
         {stats && stats.donors > 0 && <DonationCounters stats={stats} />}
 
+        {/* No anonymous pledges: identity comes from the sign-in, so every
+            contribution on this page can be traced to a real student. */}
+        {!authLoading && !user && step !== 'done' && (
+          <div className="card mt-8 animate-fade-up p-6 text-center sm:p-8">
+            <h2 className="font-display text-xl font-bold text-ink">Sign in to contribute</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-mauve">
+              Pledges are tied to your MMMUT account so nobody can file one in your name. Sign in once — your
+              name, branch and roll number are filled in automatically.
+            </p>
+            <Button to={`/login?next=${encodeURIComponent(`/events/${slug}/donate`)}`} className="mt-5" size="lg">
+              Sign in with MMMUT account
+            </Button>
+            <p className="mt-4 text-sm text-ink/55">
+              Already contributed?{' '}
+              <Link
+                to={`/events/${slug}/donate/status`}
+                className="font-semibold text-accent-700 underline decoration-accent-600/30 underline-offset-4 hover:decoration-accent-600"
+              >
+                Check your pledge status
+              </Link>{' '}
+              using your reference number and mobile.
+            </p>
+          </div>
+        )}
+
         <ol className="mt-8 flex flex-wrap items-center gap-2 text-xs font-bold" aria-label="Progress">
           {STEPS.map((label, i) => {
             const state = i < stepIndex ? 'done' : i === Math.min(stepIndex, 3) ? 'current' : 'todo';
@@ -231,7 +275,7 @@ export default function Donate() {
         <input ref={photoInputRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoFile} />
 
         {/* STEP: choose what to give */}
-        {step === 'type' && (
+        {!authLoading && user && step === 'type' && (
           <div className="mt-8 animate-fade-up">
             <div className="grid gap-5 sm:grid-cols-2">
               {choices.map((c) => (
@@ -263,7 +307,7 @@ export default function Donate() {
         )}
 
         {/* STEP: donor details */}
-        {step === 'details' && (
+        {!authLoading && user && step === 'details' && (
           <div className="card mt-8 animate-fade-up p-6 sm:p-8">
             <h2 className="font-display text-xl font-bold text-ink">Your details</h2>
             <p className="mt-1.5 text-sm text-mauve">
@@ -312,14 +356,19 @@ export default function Donate() {
                 />
               </Field>
               <div className="sm:col-span-2">
-                <Field label="Email address" required error={showErrors && errors.email}>
+                <Field
+                  label="Email address"
+                  required
+                  hint="Taken from your sign-in — this is what ties the pledge to you."
+                  error={showErrors && errors.email}
+                >
                   <Input
                     value={donor.email}
-                    onChange={(e) => setDonorField('email', e.target.value)}
+                    disabled
                     placeholder="you@example.com"
                     type="email"
                     autoComplete="email"
-                    className={showErrors && errors.email ? 'border-red-400' : ''}
+                    className={`bg-ink-50 ${showErrors && errors.email ? 'border-red-400' : ''}`}
                   />
                 </Field>
               </div>
@@ -405,9 +454,10 @@ export default function Donate() {
 
                 <div className="mt-6 border-t border-lavender/50 pt-5">
                   <Field
-                    label="Photo of your items (optional)"
-                    hint="One photo is enough. It is compressed right here in your browser before upload — a few hundred KB, no app, no login."
-                    error={photo.error}
+                    label="Photo of your items"
+                    required
+                    hint="At least one photo is needed so the team can verify the items before allotting a handover slot. It is compressed right here in your browser before upload — a few hundred KB, no app, no login."
+                    error={photo.error || (showErrors && errors.itemPhoto)}
                   >
                     <div className="flex items-start gap-4">
                       {itemPhoto && (
@@ -464,7 +514,7 @@ export default function Donate() {
         )}
 
         {/* STEP: review & confirm */}
-        {step === 'review' && (
+        {!authLoading && user && step === 'review' && (
           <div className="card mt-8 animate-fade-up p-6 sm:p-8">
             <h2 className="font-display text-xl font-bold text-ink">Review &amp; confirm</h2>
             <dl className="mt-5 divide-y divide-lavender/50 text-sm">

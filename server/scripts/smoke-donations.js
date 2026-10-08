@@ -3,10 +3,10 @@
  * Usage:  npm run smoke:donations        (from /server, with the API on :4000)
  *
  * Walks the pipeline the cell actually runs:
- *   public pledge (items) → admin allot → WhatsApp reminder → mark received
- *   public pledge (money) → gateway payment → admin list → CSV export
- * plus the guards: validation, the two-factor status lookup, and the rule that
- * items cannot be marked received before a slot exists.
+ *   signed-in pledge (items) → admin allot → WhatsApp reminder → mark received
+ *   signed-in pledge (money) → gateway payment → admin list → CSV export
+ * plus the guards: sign-in required, validation, the two-factor status lookup,
+ * and the rule that items cannot be marked received before a slot exists.
  *
  * Assumes the AAYANSH event exists (`npm run seed:aayansh`); it creates its own
  * pledges with unique roll numbers so it is safe to run repeatedly.
@@ -60,6 +60,12 @@ const donor = (over = {}) => ({
 let rollSeq = 0;
 const freshDonor = (over = {}) => donor({ rollNo: `9${uniq}${(rollSeq += 1)}`, ...over });
 
+// A real 1x1 px PNG. Stationery pledges now REQUIRE at least one photo, so
+// every items pledge in this suite carries one; the guard check below proves
+// that submitting without it is rejected.
+const TINY_PNG =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=';
+
 async function main() {
   console.log(`\n— AAYANSH'26 donation smoke against ${BASE} —\n`);
 
@@ -75,27 +81,47 @@ async function main() {
   const before = cfg.data?.stats || {};
   const beforeItemsReceived = before.itemsCollected || 0;
 
+  // ---- pledging requires sign-in ----
+  // Identity comes from the account, not the form: every pledge in this suite
+  // is filed as one dev-logged-in student. Rolls still differ per pledge, so
+  // the roll-de-duplicated donor counter behaves exactly as before.
+  const sDonor = { cookies: {} };
+  await req('/api/auth/dev', { method: 'POST', body: { email: `asha${uniq}@mmmut.ac.in`, name: 'Asha Verma' }, session: sDonor });
+
+  const anon = await req(`/api/donations/${SLUG}/pledge`, {
+    method: 'POST',
+    body: { type: 'items', donor: donor(), itemsText: '5 exam pads', imageDataUrl: TINY_PNG },
+  });
+  check('pledge without sign-in → 401', anon.status === 401, `got ${anon.status}`);
+
   // ---- validation guards ----
-  const noFields = await req(`/api/donations/${SLUG}/pledge`, { method: 'POST', body: { type: 'items', donor: {} } });
+  const noFields = await req(`/api/donations/${SLUG}/pledge`, { method: 'POST', body: { type: 'items', donor: {} }, session: sDonor });
   check('empty donor → 400', noFields.status === 400, `got ${noFields.status}`);
   check('empty donor reports a field error', /required/i.test(noFields.data?.message || ''), noFields.data?.message);
 
-  const badMobile = await req(`/api/donations/${SLUG}/pledge`, { method: 'POST', body: { type: 'items', donor: donor({ mobile: '12345' }) } });
+  const badMobile = await req(`/api/donations/${SLUG}/pledge`, { method: 'POST', body: { type: 'items', donor: donor({ mobile: '12345' }) }, session: sDonor });
   check('invalid mobile → 400', badMobile.status === 400 && /mobile/i.test(badMobile.data?.message || ''), badMobile.data?.message);
 
-  const badEmail = await req(`/api/donations/${SLUG}/pledge`, { method: 'POST', body: { type: 'items', donor: donor({ email: 'not-an-email' }) } });
+  const badEmail = await req(`/api/donations/${SLUG}/pledge`, { method: 'POST', body: { type: 'items', donor: donor({ email: 'not-an-email' }) }, session: sDonor });
   check('invalid email → 400', badEmail.status === 400 && /email/i.test(badEmail.data?.message || ''), badEmail.data?.message);
 
-  const noItems = await req(`/api/donations/${SLUG}/pledge`, { method: 'POST', body: { type: 'items', donor: donor() } });
+  const noItems = await req(`/api/donations/${SLUG}/pledge`, { method: 'POST', body: { type: 'items', donor: donor() }, session: sDonor });
   check('items pledge with no list → 400', noItems.status === 400 && /items/i.test(noItems.data?.message || ''), noItems.data?.message);
 
-  const noAmount = await req(`/api/donations/${SLUG}/pledge`, { method: 'POST', body: { type: 'monetary', donor: donor() } });
+  const noPhoto = await req(`/api/donations/${SLUG}/pledge`, {
+    method: 'POST',
+    body: { type: 'items', donor: donor(), itemsText: '5 exam pads', imageDataUrl: '' },
+    session: sDonor,
+  });
+  check('items pledge with no photo → 400', noPhoto.status === 400 && /photo/i.test(noPhoto.data?.message || ''), noPhoto.data?.message);
+
+  const noAmount = await req(`/api/donations/${SLUG}/pledge`, { method: 'POST', body: { type: 'monetary', donor: donor() }, session: sDonor });
   check('money pledge with no amount → 400', noAmount.status === 400 && /amount/i.test(noAmount.data?.message || ''), noAmount.data?.message);
 
-  const tooSmall = await req(`/api/donations/${SLUG}/pledge`, { method: 'POST', body: { type: 'monetary', donor: donor(), amount: 5 } });
+  const tooSmall = await req(`/api/donations/${SLUG}/pledge`, { method: 'POST', body: { type: 'monetary', donor: donor(), amount: 5 }, session: sDonor });
   check('amount below minimum → 400', tooSmall.status === 400 && /minimum/i.test(tooSmall.data?.message || ''), tooSmall.data?.message);
 
-  const tooBig = await req(`/api/donations/${SLUG}/pledge`, { method: 'POST', body: { type: 'monetary', donor: donor(), amount: 999999 } });
+  const tooBig = await req(`/api/donations/${SLUG}/pledge`, { method: 'POST', body: { type: 'monetary', donor: donor(), amount: 999999 }, session: sDonor });
   check('amount above maximum → 400', tooBig.status === 400 && /maximum/i.test(tooBig.data?.message || ''), tooBig.data?.message);
 
   const badEvent = await req('/api/donations/does-not-exist/config');
@@ -109,8 +135,10 @@ async function main() {
       donor: freshDonor({ mobile: '9876500001' }),
       itemsText: '20 notebooks, 15 pens, 10 geometry boxes',
       itemCount: 45,
+      imageDataUrl: TINY_PNG,
       volunteer: { name: 'Rohan Singh', branch: 'Electronics', rollNo: `8${uniq}`, mobile: '9876500002' },
     },
+    session: sDonor,
   });
   check('items pledge accepted → 201', items.status === 201, JSON.stringify(items.data).slice(0, 120));
   const itemsDonation = items.data?.donation;
@@ -118,6 +146,7 @@ async function main() {
   check('items pledge starts as submitted', itemsDonation?.status === 'submitted');
   check('items pledge stores the item text', /notebooks/.test(itemsDonation?.itemsText || ''));
   check('items pledge stores the item count', itemsDonation?.itemCount === 45);
+  check('items pledge stores the photo as an image URL', /^\/api\/images\/|https?:\/\//.test(itemsDonation?.image || ''), itemsDonation?.image);
   check('optional volunteer is captured', itemsDonation?.volunteer?.name === 'Rohan Singh');
   check('mobile is normalised to 10 digits', itemsDonation?.donor?.mobile === '9876500001');
   check('no payment object for an items pledge', itemsDonation?.payment?.status === 'not_required');
@@ -129,7 +158,8 @@ async function main() {
   // ---- the volunteer is genuinely optional ----
   const noVolunteer = await req(`/api/donations/${SLUG}/pledge`, {
     method: 'POST',
-    body: { type: 'items', donor: freshDonor({ mobile: '9876500003' }), itemsText: '5 notebooks' },
+    body: { type: 'items', donor: freshDonor({ mobile: '9876500003' }), itemsText: '5 notebooks', imageDataUrl: TINY_PNG },
+    session: sDonor,
   });
   check('items pledge without a volunteer → 201', noVolunteer.status === 201);
   check('volunteer is empty when not given', !noVolunteer.data?.donation?.volunteer?.name);
@@ -234,6 +264,7 @@ async function main() {
   const money = await req(`/api/donations/${SLUG}/pledge`, {
     method: 'POST',
     body: { type: 'monetary', donor: freshDonor({ mobile: '9876500004' }), amount: 500 },
+    session: sDonor,
   });
   check('money pledge accepted → 201', money.status === 201);
   const moneyDonation = money.data?.donation;
@@ -244,12 +275,14 @@ async function main() {
   const wrongOrder = await req(`/api/donations/${SLUG}/pledge/${moneyDonation.reference}/payment`, {
     method: 'POST',
     body: { orderId: 'some_other_order' },
+    session: sDonor,
   });
   check('payment with a mismatched order → 400', wrongOrder.status === 400 && /mismatch/i.test(wrongOrder.data?.message || ''), wrongOrder.data?.message);
 
   const paid = await req(`/api/donations/${SLUG}/pledge/${moneyDonation.reference}/payment`, {
     method: 'POST',
     body: { orderId: money.data.payment.orderId },
+    session: sDonor,
   });
   check('payment confirm → 200', paid.status === 200, JSON.stringify(paid.data).slice(0, 140));
   check('payment marked paid', paid.data?.donation?.payment?.status === 'paid');
@@ -264,11 +297,19 @@ async function main() {
   const paidAgain = await req(`/api/donations/${SLUG}/pledge/${moneyDonation.reference}/payment`, {
     method: 'POST',
     body: { orderId: money.data.payment.orderId },
+    session: sDonor,
   });
   check('payment confirm is idempotent', paidAgain.status === 200 && paidAgain.data?.alreadyPaid === true);
 
-  const payItems = await req(`/api/donations/${SLUG}/pledge/${ref}/payment`, { method: 'POST', body: {} });
+  const payItems = await req(`/api/donations/${SLUG}/pledge/${ref}/payment`, { method: 'POST', body: {}, session: sDonor });
   check('cannot pay an items pledge → 400', payItems.status === 400);
+
+  // a stranger's account cannot pay someone else's pledge
+  const strangerPay = await req(`/api/donations/${SLUG}/pledge/${moneyDonation.reference}/payment`, {
+    method: 'POST',
+    body: { orderId: money.data.payment.orderId },
+  });
+  check('anonymous cannot pay → 401', strangerPay.status === 401, `got ${strangerPay.status}`);
 
   // ---- public counters reflect what this run has added so far ----
   // NB: this runs BEFORE the reject/re-allot pledges below are created, so the
@@ -283,7 +324,8 @@ async function main() {
   // ---- reject path ----
   const bad = await req(`/api/donations/${SLUG}/pledge`, {
     method: 'POST',
-    body: { type: 'items', donor: freshDonor({ mobile: '9876500005' }), itemsText: 'used notebooks' },
+    body: { type: 'items', donor: freshDonor({ mobile: '9876500005' }), itemsText: 'used notebooks', imageDataUrl: TINY_PNG },
+    session: sDonor,
   });
   const badId = bad.data?.donation?._id;
   const noReason = await req(`/api/admin/donations/${badId}`, { method: 'PATCH', body: { action: 'reject' }, session: sAdmin });
@@ -310,7 +352,8 @@ async function main() {
   // ---- re-allocating clears the reminder flag ----
   const second = await req(`/api/donations/${SLUG}/pledge`, {
     method: 'POST',
-    body: { type: 'items', donor: freshDonor({ mobile: '9876500006' }), itemsText: '10 pens' },
+    body: { type: 'items', donor: freshDonor({ mobile: '9876500006' }), itemsText: '10 pens', imageDataUrl: TINY_PNG },
+    session: sDonor,
   });
   const secondId = second.data.donation._id;
   await req(`/api/admin/donations/${secondId}`, {

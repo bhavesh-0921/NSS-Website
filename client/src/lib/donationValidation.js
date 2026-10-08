@@ -110,8 +110,12 @@ export function validateVolunteer(volunteer) {
   return errors;
 }
 
-/** Full pledge validation for the given type. */
-export function validatePledge({ type, donor, volunteer, amount, itemsText, itemCount }, cfg = {}) {
+/**
+ * Full pledge validation for the given type. `itemPhoto` is the compressed
+ * data URL chosen on the details step — a stationery pledge needs at least one,
+ * mirroring the server's pledgeSchema.
+ */
+export function validatePledge({ type, donor, volunteer, amount, itemsText, itemCount, itemPhoto }, cfg = {}) {
   const errors = { ...validateDonor(donor), ...validateVolunteer(volunteer) };
   if (type === 'monetary') {
     if (cfg.acceptsMoney === false) errors.type = 'This drive is not accepting monetary contributions';
@@ -123,6 +127,9 @@ export function validatePledge({ type, donor, volunteer, amount, itemsText, item
     if (msg) errors.itemsText = msg;
     const c = RULES.itemCount(itemCount);
     if (c) errors.itemCount = c;
+    if (!String(itemPhoto || '').trim()) {
+      errors.itemPhoto = 'Add at least one photo of the items you are donating';
+    }
   }
   return errors;
 }

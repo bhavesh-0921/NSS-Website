@@ -50,7 +50,7 @@ cd server && npm run smoke:donations  # the AAYANSH'26 donation pipeline
 
 `npm run smoke` runs end-to-end checks on: the open sign-up policy, auth guards, event registration, attendance verification, the physical pickup → receive → verify pipeline, mock payment auto-verification, CSV exports, and that every retired points/leaderboard endpoint now returns 404.
 
-`npm run smoke:donations` runs 88 checks over the donation drive: field validation, the two-factor pledge lookup, the admin allot → WhatsApp reminder → received pipeline, the rule that items cannot be received before a slot exists, mock-gateway payments, permissions, filters and the CSV export. It needs the AAYANSH event to exist:
+`npm run smoke:donations` runs 92 checks over the donation drive: sign-in required, field validation, the mandatory item photo, the two-factor pledge lookup, the admin allot → WhatsApp reminder → received pipeline, the rule that items cannot be received before a slot exists, mock-gateway payments, permissions, filters and the CSV export. It needs the AAYANSH event to exist:
 
 ```bash
 cd server && npm run seed:aayansh   # idempotent — safe to re-run
@@ -64,15 +64,16 @@ Both suites provision their own data and are safe to run repeatedly.
 
 A **monetary + stationery** donation drive for a donation-enabled event. It is
 deliberately separate from the older Campaign/Contribution engine: that one
-requires a signed-in portal account, while this one is a walk-in form where the
-donor's own typed details are the record.
+requires a verified student profile, while this one lets any **signed-in**
+student pledge straight from their own account — identity comes from the login,
+so a pledge can never be filed in someone else's name.
 
 ### Routes
 
 | Route | Who | What |
 |---|---|---|
 | `/events/aayansh-26` | public | event page with the donation block |
-| `/events/aayansh-26/donate` | public | the pledge form (no sign-in) |
+| `/events/aayansh-26/donate` | **signed-in** | the pledge form (details prefilled from your account) |
 | `/events/aayansh-26/donate/status` | public | track a pledge (reference + mobile) |
 | `/events/aayansh-26/donate/receipt` | public | download/print a receipt for a pledge |
 | `/admin/donations` | admin | the pledge desk — allot, remind, approve, export |
@@ -85,10 +86,16 @@ decided entirely by one field: `donation.enabled` (Admin → Events → edit).
 
 | | Regular event | Donation drive |
 |---|---|---|
-| How you take part | register online, show your ID on the day | just donate — no sign-in, no registration |
-| Registration button | shown | **hidden entirely** |
+| How you take part | register online, show your ID on the day | sign in, then donate — no registration |
+| Registration button | shown (toggleable per event) | **hidden entirely** |
 | `POST /events/:slug/register` | works | **rejected server-side (400)** |
-| Pledges | — | money and/or stationery items |
+| Pledges | — | money and/or stationery items (signed-in donors only) |
+
+Per-event registration is also toggleable on its own: the creation form has a
+"Show registration button" switch, and the register API refuses sign-ups when
+it is off — so once an event's date and time are fixed (or it simply needs no
+sign-ups), the button goes away without deleting anything. Donation drives hide
+it automatically.
 
 The registration block is enforced on the **server**, not just hidden in the
 UI, so a donation event cannot be registered for even by calling the API
@@ -96,11 +103,14 @@ directly. Both suites check this.
 
 ### The two donation types
 
-- **Money** — any amount between the configured min and max. Creates a gateway
+- **Money** — any amount between the configured min and max. Only signed-in
+  students can pledge; the donation is tied to their account. Creates a gateway
   order; the signature is verified server-side before the pledge is marked paid.
   Payment confirmation is idempotent, so a double-tap cannot double-count.
-- **Stationery** — free text (what was pledged) plus an optional item count. No
-  payment. The pledge waits for admin review.
+- **Stationery** — free text (what was pledged), an optional item count, and
+  exactly **one** photo of the items (required — it is compressed in the browser
+  to a few hundred KB before upload, and the server rejects anything over 1 MB).
+  No payment. The pledge waits for admin review.
 
 ### The pipeline
 
@@ -164,7 +174,7 @@ headline, amounts, collection places and time windows. Nothing else is needed �
 
 ```bash
 cd server && npm run seed:aayansh
-cd server && npm run smoke:donations    # 88 checks
+cd server && npm run smoke:donations    # 92 checks
 ```
 
 ---

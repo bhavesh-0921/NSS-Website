@@ -75,6 +75,10 @@ router.post('/:slug/register', requireAuth, asyncHandler(async (req, res) => {
   if (event.donation?.enabled) {
     throw ApiError.badRequest('This is a donation drive — contribute on the donation page instead');
   }
+  // Same for events whose registration button was toggled off at creation.
+  if (event.showRegistrationButton === false) {
+    throw ApiError.badRequest('Registration is not needed for this event');
+  }
   if (event.registrationState !== 'open') {
     throw ApiError.badRequest('Registration is closed for this event');
   }

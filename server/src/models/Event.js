@@ -27,6 +27,11 @@ const eventSchema = new mongoose.Schema(
     gallery: { type: [{ type: String }], default: [] },
     registrationOpen: { type: Boolean, default: true },
     registrationDeadline: { type: Date, default: null },
+    // Per-event toggle: hide the registration button/card entirely. Once the
+    // date and time of an event are fixed there is often nothing to register
+    // for (donation drives hide it automatically), so the admin can switch it
+    // off at creation instead of fielding confused sign-ups.
+    showRegistrationButton: { type: Boolean, default: true },
     isCancelled: { type: Boolean, default: false },
     tags: [{ type: String }], // related initiative slugs, e.g. 'aayansh'
 
@@ -86,7 +91,7 @@ eventSchema.virtual('computedStatus').get(function () {
 });
 
 eventSchema.virtual('registrationState').get(function () {
-  if (this.isCancelled || !this.registrationOpen) return 'closed';
+  if (this.isCancelled || !this.registrationOpen || this.showRegistrationButton === false) return 'closed';
   if (this.registrationDeadline && this.registrationDeadline < Date.now()) return 'closed';
   if (this.computedStatus === 'completed') return 'closed';
   return 'open';

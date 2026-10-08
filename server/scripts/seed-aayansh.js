@@ -50,6 +50,9 @@ const EVENT = {
   capacity: 0,
   image: '/images/hero-aayansh.jpg',
   registrationOpen: true,
+  // A donation drive takes no sign-ups — giving IS the way to take part —
+  // so the registration button is hidden from the start.
+  showRegistrationButton: false,
   isCancelled: false,
   tags: ['aayansh', 'education', 'donation'],
   donation: {

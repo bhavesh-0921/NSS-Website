@@ -46,9 +46,9 @@ async function runSeed({ fresh = false } = {}) {
  *    has saved themselves - pass --hard to clear those too)
  *  - admin accounts whose email is in the ADMIN_EMAILS allowlist
  *  Everything else (users, campaigns, events, donations, contributions,
- *  registrations, media, reports, audit logs) is deleted. */
+ *  registrations, media, stored images, reports, audit logs) is deleted. */
 async function purgeDemoData({ hard = false } = {}) {
-  const collections = ['campaigns', 'events', 'donations', 'contributions', 'registrations', 'impactrecords', 'recognitions', 'referrals', 'media', 'reports', 'auditlogs'];
+  const collections = ['campaigns', 'events', 'donations', 'contributions', 'registrations', 'impactrecords', 'recognitions', 'referrals', 'media', 'images', 'reports', 'auditlogs'];
   const admins = env.ADMIN_EMAILS;
   for (const name of collections) {
     try {

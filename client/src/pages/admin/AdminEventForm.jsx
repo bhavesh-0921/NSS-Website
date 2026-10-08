@@ -61,7 +61,7 @@ const DONATION_DEFAULT = {
 const EMPTY = {
   title: '', category: 'Education', startDate: '', endDate: '', location: 'MMMUT Campus, Gorakhpur',
   capacity: 0, image: '/images/hero-welcome.jpg', cardImage: '', bannerImage: '', gallery: [], description: '', longDescription: '', whyItMatters: '',
-  whatStudentsDo: '', whoCanParticipate: 'All MMMUT students', registrationOpen: true, registrationDeadline: '',
+  whatStudentsDo: '', whoCanParticipate: 'All MMMUT students', registrationOpen: true, showRegistrationButton: true, registrationDeadline: '',
 };
 
 export default function AdminEventForm() {
@@ -255,10 +255,23 @@ export default function AdminEventForm() {
               />
               Registration open
             </label>
+            <label className="flex items-center gap-3 text-sm font-semibold text-ink">
+              <input
+                type="checkbox"
+                checked={f.showRegistrationButton !== false}
+                onChange={(e) => set({ showRegistrationButton: e.target.checked })}
+                className="h-4 w-4 accent-accent-600"
+              />
+              Show registration button
+            </label>
             <Field label="Registration deadline (optional)">
               <Input type="datetime-local" value={f.registrationDeadline} onChange={(e) => set({ registrationDeadline: e.target.value })} />
             </Field>
           </div>
+          <p className="mt-3 text-xs leading-relaxed text-mauve/70">
+            Switch the button off once the date and time are fixed and there is nothing to sign up for (donation
+            drives hide it automatically). Sign-ups are then refused by the server too, not just hidden.
+          </p>
         </div>
 
         {/* AAYANSH'26 — the donation drive settings. Everything the cell needs to run

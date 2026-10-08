@@ -7,9 +7,12 @@ import { cardImageFor } from '../../lib/eventImages';
  * (Admin → 1200 × 750 px). One crop, every device, no surprises.
  */
 export default function EventCard({ event }) {
-  const open = event.registrationState === 'open';
+  const open = event.registrationState === 'open' && event.showRegistrationButton !== false;
   const completed = event.computedStatus === 'completed';
   const ongoing = event.computedStatus === 'ongoing';
+  // Donation drives (and events with the registration button toggled off) take
+  // no sign-ups — the pill must not promise "Registration open" there.
+  const registrationHidden = Boolean(event.donation?.enabled) || event.showRegistrationButton === false;
 
   return (
     <Link
@@ -54,6 +57,8 @@ export default function EventCard({ event }) {
             <span className="text-ink/40">Completed · view report</span>
           ) : open ? (
             <span className="text-emerald-800">Registration open →</span>
+          ) : registrationHidden ? (
+            <span className="text-ink/40">No registration needed</span>
           ) : (
             <span className="text-ink/40">Registration closed</span>
           )}

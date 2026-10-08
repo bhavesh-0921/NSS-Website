@@ -105,6 +105,9 @@ const eventBodySchema = z.object({
   gallery: z.array(z.string().trim().max(500)).max(12).optional().default([]),
   registrationOpen: z.coerce.boolean().optional().default(true),
   registrationDeadline: optionalDate.optional().default(null),
+  // Per-event toggle from the creation form: when off, the registration
+  // button/card is hidden and the register API refuses sign-ups.
+  showRegistrationButton: z.coerce.boolean().optional().default(true),
   isCancelled: z.coerce.boolean().optional().default(false),
   tags: z.array(z.string()).optional().default([]),
   donation: z.object({

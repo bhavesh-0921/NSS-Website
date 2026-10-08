@@ -4,10 +4,10 @@ const mongoose = require('mongoose');
  * A public donation pledge to a donation-enabled event (AAYANSH'26).
  *
  * Deliberately SEPARATE from the older Campaign/Contribution engine: that one
- * requires a signed-in portal account and a verified student profile, while this
- * one is a walk-in form — any MMMUT student fills in their own details and the
- * NSS team works the list by hand. Same ideas (payment orders, an admin state
- * machine, an audit trail), different lifecycle and different audience.
+ * requires a verified student profile, while this one is lighter — any
+ * signed-in student pledges from their own account (identity comes from the
+ * login, contact details are typed once). Same ideas (payment orders, an admin
+ * state machine, an audit trail), different lifecycle and different audience.
  *
  * Pipeline (both types):
  *   submitted → allotted (admin fixes date + time + place) → received (approved)
@@ -60,6 +60,10 @@ const donationSchema = new mongoose.Schema(
     // Doubles as the capability token for the public status lookup.
     reference: { type: String, required: true, unique: true, uppercase: true, trim: true },
 
+    // The signed-in account that made this pledge. Pledging requires sign-in,
+    // so every donation is attributable — no anonymous walk-ins.
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
+
     type: { type: String, enum: ['monetary', 'items'], required: true, index: true },
     donor: { type: donorSchema, required: true },
     volunteer: { type: volunteerSchema, default: () => ({}) },
@@ -71,9 +75,10 @@ const donationSchema = new mongoose.Schema(
     // itemCount is the headline number the team reports.
     itemsText: { type: String, default: '' },
     itemCount: { type: Number, default: null },
-    // Optional photo the donor took of their items — a URL into whichever
-    // store is active: Cloudinary's secure_url in production, or
-    // /api/images/<id> for the MongoDB fallback used in dev.
+    // Photo the donor took of their items — REQUIRED for stationery pledges
+    // (at least one). A URL into whichever store is active: Cloudinary's
+    // secure_url in production, or /api/images/<id> for the MongoDB fallback
+    // used in dev.
     image: { type: String, default: '' },
 
     // gateway — mirrors the campaign engine, stores ids only, never card data

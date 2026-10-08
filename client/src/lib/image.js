@@ -7,8 +7,21 @@
  * as JPEG, which reliably lands a 1600px photo at 150–400 KB with no visible
  * loss at web sizes. No library, no server round-trip, nothing leaves the
  * device until the caller decides to upload the data URL it gets back.
+ *
+ * This is the single funnel every uploader in the app goes through (donation
+ * pledge photo, admin event/gallery/report images), so the 15 MB source cap
+ * below protects all of them at once. The server enforces its own final caps
+ * (1 MB for pledge photos, 4 MB for admin uploads) as backstop.
  */
 export async function compressImageFile(file, { maxDimension = 1600, quality = 0.82 } = {}) {
+  // Hard stop BEFORE the browser even reads the bytes: anything above 15 MB
+  // is a RAW burst, a video renamed to .jpg, or an accident — a phone camera
+  // shot tops out around 8 MB. The canvas pass below squeezes a normal photo
+  // to a few hundred KB, so this cap only ever bites genuine junk.
+  const MAX_SOURCE_BYTES = 15 * 1024 * 1024;
+  if (file && typeof file.size === 'number' && file.size > MAX_SOURCE_BYTES) {
+    throw new Error('That file is too large — please pick a photo under 15 MB (a normal camera shot is 3–8 MB).');
+  }
   const dataUrl = await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);

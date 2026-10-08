@@ -9,6 +9,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const validate = require('../middleware/validate');
 const { createOrder, activeProvider, verifySignature } = require('../services/payment.service');
 const { normalizeIndianMobile } = require('../services/whatsapp.service');
+const { requireAuth } = require('../middleware/auth');
 
 // MMMUT roll numbers are numeric; branch codes are short words. Kept permissive
 // enough for a help-desk form (people type "CSE-3", "3rd yr", "ME 22") but tight
@@ -73,10 +74,11 @@ const pledgeSchema = z
     amount: z.coerce.number().optional(),
     itemsText: z.string().trim().max(1000).optional().default(''),
     itemCount: z.coerce.number().int().min(0).optional(),
-    // Optional photo of the items, already canvas-compressed in the browser
-    // (1600px JPEG ≈ a few hundred KB). The hard cap below is on the encoded
-    // string; the decoded buffer gets its own 2 MB check.
-    imageDataUrl: z.string().max(3_500_000).optional().default(''),
+    // Exactly ONE photo rides with each stationery pledge — the schema holds a
+    // single imageDataUrl, compressed in the browser to a few hundred KB. The
+    // hard cap below is on the encoded string; the decoded buffer gets its
+    // own 1 MB check — anything bigger means the sender skipped compression.
+    imageDataUrl: z.string().max(1_400_000).optional().default(''),
   })
   .superRefine((data, ctx) => {
     if (data.type === 'monetary' && (data.amount === undefined || data.amount === null || Number.isNaN(data.amount))) {
@@ -84,6 +86,16 @@ const pledgeSchema = z
     }
     if (data.type === 'items' && !data.itemsText) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['itemsText'], message: 'List the items you are donating' });
+    }
+    // A stationery pledge is judged on what the student actually has in hand,
+    // so the photo is compulsory — the team cannot allot a handover slot for
+    // items nobody has seen.
+    if (data.type === 'items' && !data.imageDataUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['imageDataUrl'],
+        message: 'Add at least one photo of the items you are donating',
+      });
     }
   });
 
@@ -100,7 +112,7 @@ function makeReference(slug) {
 }
 
 /**
- * Flood guard for the public pledge endpoint.
+ * Flood guard for the pledge endpoint.
  *
  * Deliberately generous. A university campus often puts hundreds of students
  * behind a SINGLE NAT'd public IP, so a tight per-IP limit would block a
@@ -184,17 +196,22 @@ router.get('/:slug/config', asyncHandler(async (req, res) => {
 }));
 
 /** Submit a pledge. Monetary ones return a gateway order to pay immediately. */
-router.post('/:slug/pledge', validate(pledgeSchema), asyncHandler(async (req, res) => {
+router.post('/:slug/pledge', requireAuth, validate(pledgeSchema), asyncHandler(async (req, res) => {
   assertNotFlooding(req);
   const body = req.body;
   const event = await donationEvent(req.params.slug);
   const cfg = event.donation || {};
 
+  // Identity comes from the signed-in account, not the form: the donor types
+  // their name/branch/roll/mobile (WhatsApp reminders and receipts need them),
+  // but the email is stamped from the login so a pledge can never be filed in
+  // someone else's name.
   const donation = {
     event: event._id,
     reference: makeReference(event.slug),
     type: body.type,
-    donor: body.donor,
+    user: req.user._id,
+    donor: { ...body.donor, email: req.user.email },
     volunteer: body.volunteer,
   };
 
@@ -221,23 +238,24 @@ router.post('/:slug/pledge', validate(pledgeSchema), asyncHandler(async (req, re
       donation.itemCount = Math.max(0, Math.round(Number(body.itemCount)));
     }
 
-    // Optional photo of the pledged items. It rides along with the pledge
-    // itself (one request, nothing orphaned if validation fails), and is
-    // stored by imageStorage.service — Cloudinary in production (25 GB
-    // free), the Mongo image store in dev or as a fallback. Either way the
-    // result is a plain URL every page can render.
+    // The photo of the pledged items (required by the schema above — a
+    // stationery pledge cannot be submitted without at least one). It rides
+    // along with the pledge itself (one request, nothing orphaned if
+    // validation fails), and is stored by imageStorage.service — Cloudinary in
+    // production (25 GB free), the Mongo image store in dev or as a fallback.
+    // Either way the result is a plain URL every page can render.
     if (body.imageDataUrl) {
       const parsed = parseImageDataUrl(body.imageDataUrl);
       if (!parsed) throw ApiError.badRequest('The photo could not be read — please try another image');
-      if (parsed.buffer.length > 2 * 1024 * 1024) {
-        throw ApiError.badRequest('That photo is too large — keep it under 2 MB after compression');
+      if (parsed.buffer.length > 1 * 1024 * 1024) {
+        throw ApiError.badRequest('That photo is too large — keep it under 1 MB after compression');
       }
       const stored = await storeImage({
         dataUrl: body.imageDataUrl,
         buffer: parsed.buffer,
         contentType: parsed.contentType,
         filename: `donor-items-${donation.reference}`,
-        uploadedBy: null, // public pledge — the donor has no account
+        uploadedBy: req.user._id,
       });
       donation.image = stored.imageUrl;
     }
@@ -262,14 +280,18 @@ router.post('/:slug/pledge', validate(pledgeSchema), asyncHandler(async (req, re
  * Confirms a monetary pledge's payment. Signature-checked server-side with
  * Razorpay; the mock provider marks the simulated payment paid. Idempotent, so
  * a double-tap or a retry after a dropped response can never double-count.
+ * Sign-in is required, and the pledge must belong to the caller's own account.
  */
-router.post('/:slug/pledge/:reference/payment', asyncHandler(async (req, res) => {
+router.post('/:slug/pledge/:reference/payment', requireAuth, asyncHandler(async (req, res) => {
   const event = await Event.findOne({ slug: req.params.slug, isCancelled: false });
   if (!event) throw ApiError.notFound('Event not found');
 
   const reference = String(req.params.reference || '').toUpperCase().trim();
   const donation = await Donation.findOne({ reference, event: event._id });
   if (!donation) throw ApiError.notFound('No pledge found for that reference');
+  if (donation.user && String(donation.user) !== String(req.user._id)) {
+    throw ApiError.forbidden('This pledge belongs to a different account');
+  }
   if (donation.type !== 'monetary') throw ApiError.badRequest('This pledge is not a monetary donation');
   if (donation.payment.status === 'paid') {
     return res.json({ donation: donation.toPublicJSON(), alreadyPaid: true });

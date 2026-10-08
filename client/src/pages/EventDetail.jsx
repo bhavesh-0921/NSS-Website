@@ -293,8 +293,9 @@ export default function EventDetail() {
                   </div>
 
                   <p className="mt-5 border-t border-accent-200 pt-4 text-[11px] leading-relaxed text-mauve">
-                    No sign-in needed. You will get a reference number, and the NSS team will message you on WhatsApp with
-                    the collection details.
+                    Sign in with your MMMUT account to contribute — your pledge is tied to your sign-in, so nobody
+                    can file one in your name. You will get a reference number, and the NSS team will message you on
+                    WhatsApp with the collection details.
                   </p>
                 </div>
               </div>
@@ -302,8 +303,11 @@ export default function EventDetail() {
 
             {/* Registration is for attendance-based events only. On a contribution
                 event people simply give — there is nothing to register for — so
-                the entire card (and the "N registered" line) is hidden. */}
-            {!isDonation && (
+                the entire card (and the "N registered" line) is hidden. The
+                per-event "show registration button" toggle hides it too, for
+                events where the date and time are fixed and sign-ups serve no
+                purpose. */}
+            {!isDonation && event.showRegistrationButton !== false && (
             <div className="card p-6">
               <dl className="space-y-4 text-sm">
                 <div className="flex gap-3">
@@ -391,7 +395,7 @@ export default function EventDetail() {
             </div>
             )}
 
-            {!isDonation && (
+            {!isDonation && event.showRegistrationButton !== false && (
               <div className="rounded-2xl border border-lavender/50 bg-white p-5 text-xs leading-relaxed text-mauve">
                 Registration closes before the event. Bring a college ID and report to the coordinator on arrival.
               </div>
